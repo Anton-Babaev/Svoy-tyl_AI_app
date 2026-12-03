@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
                 ) { padding ->
                     Box(Modifier.fillMaxSize().padding(padding)) {
                         when (tab) {
-                            0 -> VoiceScreen(tokenStore, seed = voiceSeed)
+                            0 -> VoiceScreen(tokenStore, seed = voiceSeed, onNewsCreated = { tab = 2 })
                             1 -> CalendarScreen(onCreate = { kind ->
                                 voiceSeed = when (kind) {
                                     "task" -> "Создай задачу: "

@@ -50,7 +50,7 @@ private fun typeTitle(type: String): String = when (type) {
 
 /** Ручное создание контента (без ИИ). type: news | event | measure. */
 @Composable
-fun ManualCreateScreen(type: String, onBack: () -> Unit) {
+fun ManualCreateScreen(type: String, onBack: () -> Unit, onNewsCreated: () -> Unit = {}) {
     var title by remember { mutableStateOf("") }
     var shortText by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
@@ -142,7 +142,12 @@ fun ManualCreateScreen(type: String, onBack: () -> Unit) {
                         }
                     }
                 }
-                message = "Создано. Теперь можно согласовать."
+                if (type == "news") {
+                    // Перенаправляем во вкладку «На согласование»
+                    onNewsCreated()
+                } else {
+                    message = "Создано. Теперь можно согласовать."
+                }
             } catch (e: Exception) {
                 message = "Ошибка: ${e.message}"
             } finally {

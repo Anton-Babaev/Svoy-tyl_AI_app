@@ -32,7 +32,7 @@ import java.util.Locale
  * Главный экран: регистрация устройства (первый запуск) или голосовая команда.
  */
 @Composable
-fun VoiceScreen(tokenStore: TokenStore, seed: String = "") {
+fun VoiceScreen(tokenStore: TokenStore, seed: String = "", onNewsCreated: () -> Unit = {}) {
     var registered by remember { mutableStateOf(tokenStore.isRegistered) }
     var manualType by remember { mutableStateOf<String?>(null) }
 
@@ -44,6 +44,7 @@ fun VoiceScreen(tokenStore: TokenStore, seed: String = "") {
         manualType != null -> ManualCreateScreen(
             type = manualType!!,
             onBack = { manualType = null },
+            onNewsCreated = onNewsCreated,
         )
         else -> CommandPanel(seed, onManualCreate = { manualType = it })
     }
@@ -147,9 +148,6 @@ private fun CommandPanel(seed: String = "", onManualCreate: (String) -> Unit) {
                         putExtra(RecognizerIntent.EXTRA_PROMPT, "Слушаю…")
                         // пауза перед автозавершением записи (3 сек)
                         putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L)
-                        // Предпочтительно офлайн-распознавание (на устройстве),
-                        // чтобы аудио не уходило в облако без необходимости.
-                        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                     }
                     speechLauncher.launch(intent)
                 },

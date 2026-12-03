@@ -49,7 +49,7 @@ private val DeltaKey = ActionParameters.Key<Int>("delta")
 
 // Тёмная тема (как в Google Календаре)
 private val BG = Color(0xFF1C1B1F)
-private val CELL = Color(0xFF2E2C33)
+private val CELL = Color(0xFF36323F)
 private val SURFACE = Color(0xFF3A3742)
 private val TEXT = Color(0xFFE6E1E5)
 private val MUTED = Color(0xFF938F99)
@@ -63,8 +63,8 @@ class NavCallback : ActionCallback {
         val delta = parameters[DeltaKey] ?: 0
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.edit().putInt(OFFSET, prefs.getInt(OFFSET, 0) + delta).commit()
-        // Точечное обновление конкретного виджета — надёжнее updateAll()
-        CalendarWidget().update(context, glanceId)
+        // Обновляем все инстансы виджета сразу (месяц глобальный в SharedPreferences)
+        CalendarWidget().updateAll(context)
     }
 }
 
@@ -176,7 +176,7 @@ class CalendarWidget : GlanceAppWidget() {
                             modifier = GlanceModifier.defaultWeight().fillMaxHeight()
                                 .padding(1.dp)
                                 .background(ColorProvider(CELL)),
-                            contentAlignment = Alignment.Center
+                            contentAlignment = Alignment.TopCenter
                         ) {
                             if (inMonth) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -188,7 +188,7 @@ class CalendarWidget : GlanceAppWidget() {
                                                 .cornerRadius(16.dp)
                                                 .padding(horizontal = 7.dp, vertical = 2.dp)
                                         } else {
-                                            GlanceModifier
+                                            GlanceModifier.padding(top = 3.dp)
                                         },
                                         style = TextStyle(
                                             fontSize = 14.sp,

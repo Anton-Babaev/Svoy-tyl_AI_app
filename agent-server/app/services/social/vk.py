@@ -4,9 +4,13 @@
 Поддерживает прикрепление обложки (photo_bytes) через photos.getWallUploadServer.
 """
 
+import logging
+
 import httpx
 
 from .base import SocialPublisher
+
+log = logging.getLogger("app.social.vk")
 
 
 class VkPublisher(SocialPublisher):
@@ -81,6 +85,7 @@ class VkPublisher(SocialPublisher):
 
             photo = saved["response"][0]
             return f"photo{photo['owner_id']}_{photo['id']}"
-        except Exception:  # noqa: BLE001
-            # Фото не загрузилось — публикуем пост без него
+        except Exception as exc:  # noqa: BLE001
+            # Фото не загрузилось — публикуем пост без него, но логируем причину
+            log.warning("VK: не удалось загрузить фото (owner_id=%s): %s", self._owner_id, exc)
             return None

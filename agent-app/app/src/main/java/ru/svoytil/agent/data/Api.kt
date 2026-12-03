@@ -198,6 +198,9 @@ interface AgentApi {
     @PATCH("calendar/{id}")
     suspend fun updateEvent(@Path("id") id: Long, @Body body: CalendarEventUpdateRequest): CalendarEventDto
 
+    @DELETE("calendar/{id}")
+    suspend fun deleteEvent(@Path("id") id: Long): Any
+
     @POST("contacts/backup")
     suspend fun backupContacts(@Body body: ContactBackupRequest): Any
 

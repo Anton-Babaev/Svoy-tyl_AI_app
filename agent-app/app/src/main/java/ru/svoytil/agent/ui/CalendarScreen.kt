@@ -31,13 +31,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ru.svoytil.agent.data.ApiClient
 import ru.svoytil.agent.data.CalendarEventDto
-import ru.svoytil.agent.data.SiteEventDto
 import ru.svoytil.agent.util.formatEventDateTime
 import java.time.LocalDate
 import java.time.YearMonth
@@ -50,7 +50,6 @@ fun CalendarScreen() {
     var selectedDay by remember { mutableStateOf<LocalDate?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var events by remember { mutableStateOf<List<CalendarEventDto>>(emptyList()) }
-    var siteEvents by remember { mutableStateOf<List<SiteEventDto>>(emptyList()) }
     var upcoming by remember { mutableStateOf<List<CalendarEventDto>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -65,7 +64,6 @@ fun CalendarScreen() {
             val end = month.plusMonths(1).atDay(1).toString()
             events = withContext(Dispatchers.IO) { ApiClient.api.calendarRange(start, end) }
                 .filter { it.kind == "task" || it.kind == "birthday" }
-            siteEvents = withContext(Dispatchers.IO) { ApiClient.api.siteEvents() }
             upcoming = withContext(Dispatchers.IO) { ApiClient.api.upcoming("week") }
                 .filter { it.kind == "task" || it.kind == "birthday" }
             error = null
@@ -76,15 +74,14 @@ fun CalendarScreen() {
         }
     }
 
-    val eventDays = remember(events) { events.map { it.startAt.take(10) }.toSet() }
-    val siteEventDays = remember(siteEvents) { siteEvents.mapNotNull { it.startDate?.take(10) }.toSet() }
+    val importantDays = remember(events) {
+        events.filter { it.kind == "task" && it.importance == "high" }
+            .map { it.startAt.take(10) }
+            .toSet()
+    }
     val selectedEvents = remember(events, selectedDay) {
         val d = selectedDay?.toString()
         events.filter { d != null && it.startAt.take(10) == d }
-    }
-    val selectedSiteEvents = remember(siteEvents, selectedDay) {
-        val d = selectedDay?.toString()
-        siteEvents.filter { d != null && it.startDate?.take(10) == d }
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -153,8 +150,7 @@ fun CalendarScreen() {
                             date = date,
                             isSelected = date == selectedDay,
                             isToday = date == today,
-                            hasEvent = date != null && date.toString() in eventDays,
-                            hasSiteEvent = date != null && date.toString() in siteEventDays,
+                            hasImportant = date != null && date.toString() in importantDays,
                             onClick = { selectedDay = date },
                             modifier = Modifier.weight(1f),
                         )
@@ -171,7 +167,6 @@ fun CalendarScreen() {
                     it.month.getDisplayName(TextStyle.FULL, Locale("ru")) + " " + it.year
             } ?: "Ближайшие дела"
             val visibleEvents = if (selectedDay != null) selectedEvents else upcoming
-            val visibleSiteEvents = if (selectedDay != null) selectedSiteEvents else emptyList()
 
             Text(dayTitle, style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
@@ -179,7 +174,7 @@ fun CalendarScreen() {
             when {
                 error != null -> Text("Ошибка: $error", color = MaterialTheme.colorScheme.error)
                 loading -> CircularProgressIndicator()
-                visibleEvents.isEmpty() && visibleSiteEvents.isEmpty() -> Text(
+                visibleEvents.isEmpty() -> Text(
                     "Нет событий",
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -207,41 +202,12 @@ fun CalendarScreen() {
                             }
                         }
                     }
-                    if (visibleSiteEvents.isNotEmpty()) {
-                        item {
-                            Text(
-                                "Мероприятия с сайта:",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(top = 8.dp),
-                            )
-                        }
-                    }
-                    items(visibleSiteEvents) { event ->
-                        Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                            Column(Modifier.padding(12.dp)) {
-                                Text("🌐 ${event.title}", style = MaterialTheme.typography.titleSmall)
-                                event.startDate?.let {
-                                    Text(formatEventDateTime(it), style = MaterialTheme.typography.bodySmall)
-                                }
-                                event.location?.let { Text("📍 $it", style = MaterialTheme.typography.bodySmall) }
-                                event.description?.let { Text(it) }
-                            }
-                        }
-                    }
                 }
             }
         }
 
         FloatingActionButton(
-            onClick = {
-                if (selectedDay != null) {
-                    // Выбрана дата → сразу форма ручного ввода задачи на эту дату
-                    formKind = "task"
-                } else {
-                    showCreateDialog = true
-                }
-            },
+            onClick = { showCreateDialog = true },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         ) {
             Text("+", style = MaterialTheme.typography.headlineSmall)
@@ -289,8 +255,7 @@ private fun DayCell(
     date: LocalDate?,
     isSelected: Boolean,
     isToday: Boolean,
-    hasEvent: Boolean,
-    hasSiteEvent: Boolean,
+    hasImportant: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -322,14 +287,13 @@ private fun DayCell(
                 color = fg,
                 style = MaterialTheme.typography.bodyMedium,
             )
-            when {
-                hasEvent && hasSiteEvent -> Text("⚠", color = Color(0xFFFF9800), style = MaterialTheme.typography.bodySmall)
-                hasEvent -> Text(
-                    "•",
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.bodySmall,
+            if (hasImportant) {
+                Text(
+                    "!",
+                    color = Color(0xFFE53935),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
                 )
-                hasSiteEvent -> Text("•", color = Color(0xFF1976D2), style = MaterialTheme.typography.bodySmall)
             }
         }
     }

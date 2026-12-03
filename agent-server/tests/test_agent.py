@@ -72,3 +72,36 @@ def test_draft_news(session):
     assert posts[0].title == "Открытие центра"
     assert posts[0].status == "pending_approval"
     assert posts[0].targets == ["site", "vk"]
+
+
+def test_tool_args_reject_oversize_title(session):
+    """Prompt injection не может создать запись с заголовком длиннее лимита."""
+    client = FakeClient(
+        "create_reminder",
+        '{"title": "' + "A" * 300 + '", "when": "2026-12-05T14:00:00+03:00"}',
+    )
+    result = agent_service.run_agent(session, "Напомни", client=client)
+    assert result["status"] == "failed", result
+    assert session.query(CalendarEvent).count() == 0
+
+
+def test_tool_args_reject_invalid_date(session):
+    """Невалидная дата отклоняется до создания записи."""
+    client = FakeClient(
+        "create_reminder",
+        '{"title": "Позвонить", "when": "завтра"}',
+    )
+    result = agent_service.run_agent(session, "Напомни", client=client)
+    assert result["status"] == "failed", result
+    assert session.query(CalendarEvent).count() == 0
+
+
+def test_tool_args_reject_unknown_target(session):
+    """Запрещённая цель публикации отклоняется."""
+    client = FakeClient(
+        "draft_news",
+        '{"title": "x", "body": "y", "targets": ["evil"]}',
+    )
+    result = agent_service.run_agent(session, "Новость", client=client)
+    assert result["status"] == "failed", result
+    assert session.query(NewsPost).count() == 0

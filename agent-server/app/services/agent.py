@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from ..models import AgentCommand, CalendarEvent, ContentDraft, NewsPost
 from .llm import TOOL_DEFINITIONS, DeepSeekClient
 from .news import create_news_post
+from .tool_schemas import validate_tool_args
 
 MOSCOW = ZoneInfo("Europe/Moscow")
 
@@ -302,7 +303,10 @@ def run_agent(db: Session, transcript: str, *, client: DeepSeekClient | None = N
                 result = {"ok": False, "error": f"Неизвестный инструмент: {name}"}
             else:
                 try:
+                    args = validate_tool_args(name, args)
                     result = handler(db, args)
+                except ValueError as exc:
+                    result = {"ok": False, "error": f"Неверные аргументы инструмента: {exc}"}
                 except Exception as exc:  # noqa: BLE001
                     result = {"ok": False, "error": str(exc)}
 

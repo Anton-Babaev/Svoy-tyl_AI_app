@@ -108,7 +108,7 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
             painter = painterResource(R.drawable.logo),
             contentDescription = "Логотип",
             modifier = Modifier
-                .size(192.dp)
+                .size(384.dp)
                 .align(Alignment.CenterHorizontally)
                 .padding(top = 8.dp),
         )

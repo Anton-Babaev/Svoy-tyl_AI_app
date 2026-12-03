@@ -66,6 +66,7 @@ private val TEXT = Color(0xFFE6E1E5)
 private val MUTED = Color(0xFF938F99)
 private val PRIMARY = Color(0xFF9A82DB)
 private val ON_PRIMARY = Color(0xFF1C1B1F)
+private val WHITE = Color(0xFFFFFFFF)
 
 // Цвета важности задач + дней рождения (фон выделения)
 private val RED = Color(0xFFE53935)      // очень важно
@@ -240,10 +241,10 @@ class CalendarWidget : GlanceAppWidget() {
                                                 Text(
                                                     "🎂 " + ev.title.take(8),
                                                     modifier = GlanceModifier
+                                                        .fillMaxWidth()
                                                         .background(ColorProvider(YELLOW))
-                                                        .cornerRadius(4.dp)
                                                         .padding(horizontal = 2.dp, vertical = 1.dp),
-                                                    style = TextStyle(fontSize = 11.sp, color = ColorProvider(ON_PRIMARY), textAlign = TextAlign.Start),
+                                                    style = TextStyle(fontSize = 11.sp, color = ColorProvider(WHITE), textAlign = TextAlign.Start),
                                                     maxLines = 1,
                                                 )
                                             } else {
@@ -255,10 +256,10 @@ class CalendarWidget : GlanceAppWidget() {
                                                 Text(
                                                     ev.title.take(10),
                                                     modifier = GlanceModifier
+                                                        .fillMaxWidth()
                                                         .background(ColorProvider(color))
-                                                        .cornerRadius(4.dp)
                                                         .padding(horizontal = 2.dp, vertical = 1.dp),
-                                                    style = TextStyle(fontSize = 11.sp, color = ColorProvider(ON_PRIMARY), textAlign = TextAlign.Start),
+                                                    style = TextStyle(fontSize = 11.sp, color = ColorProvider(WHITE), textAlign = TextAlign.Start),
                                                     maxLines = 1,
                                                 )
                                             }

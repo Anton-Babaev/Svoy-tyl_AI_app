@@ -8,6 +8,8 @@ import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -27,6 +29,8 @@ import ru.svoytil.agent.data.ApiClient
 import ru.svoytil.agent.data.CalendarEventDto
 import ru.svoytil.agent.data.TokenStore
 import ru.svoytil.agent.util.formatEventDateTime
+
+private val EventIdKey = ActionParameters.Key<Long>("event_id")
 
 /** Виджет-список ближайших задач/мероприятий/дней рождения. */
 class ListWidget : GlanceAppWidget() {
@@ -71,7 +75,7 @@ class ListWidget : GlanceAppWidget() {
                 for (event in events.take(6)) {
                     Column(
                         modifier = GlanceModifier.fillMaxWidth()
-                            .clickable(actionStartActivity<MainActivity>())
+                            .clickable(actionStartActivity<MainActivity>(actionParametersOf(EventIdKey to event.id)))
                             .padding(vertical = 6.dp)
                     ) {
                         Text(

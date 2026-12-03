@@ -199,6 +199,9 @@ interface AgentApi {
     @PATCH("calendar/{id}")
     suspend fun updateEvent(@Path("id") id: Long, @Body body: CalendarEventUpdateRequest): CalendarEventDto
 
+    @GET("calendar/{id}")
+    suspend fun getEvent(@Path("id") id: Long): CalendarEventDto
+
     @DELETE("calendar/{id}")
     suspend fun deleteEvent(@Path("id") id: Long): Response<Unit>
 

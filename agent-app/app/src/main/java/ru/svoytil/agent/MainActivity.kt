@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val tokenStore = (application as App).tokenStore
+        val initialEventId = intent.getLongExtra("event_id", -1L)
         setContent {
             MaterialTheme {
                 // Запрашиваем разрешения при первом запуске
@@ -66,7 +67,7 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                var tab by remember { mutableIntStateOf(0) }
+                var tab by remember { mutableIntStateOf(if (initialEventId > 0) 1 else 0) }
                 var voiceSeed by remember { mutableStateOf("") }
                 var showUpdateDialog by remember { mutableStateOf(false) }
                 val scope = rememberCoroutineScope()
@@ -97,7 +98,7 @@ class MainActivity : ComponentActivity() {
                                 selected = tab == 2,
                                 onClick = { tab = 2 },
                                 icon = { Text("📰") },
-                                label = { Text("Новости") },
+                                label = { Text("Согласование") },
                             )
                             NavigationBarItem(
                                 selected = tab == 3,
@@ -111,7 +112,7 @@ class MainActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize().padding(padding)) {
                         when (tab) {
                             0 -> VoiceScreen(tokenStore, seed = voiceSeed, onNewsCreated = { tab = 2 })
-                            1 -> CalendarScreen()
+                            1 -> CalendarScreen(openEventId = initialEventId)
                             2 -> NewsScreen()
                             3 -> ContentApprovalScreen()
                         }

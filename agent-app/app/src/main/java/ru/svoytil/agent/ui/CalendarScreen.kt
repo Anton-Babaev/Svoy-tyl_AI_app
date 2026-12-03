@@ -15,10 +15,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,26 +28,31 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.svoytil.agent.data.ApiClient
 import ru.svoytil.agent.data.CalendarEventDto
 import ru.svoytil.agent.util.formatEventDateTime
+import ru.svoytil.agent.widget.invalidateCalendarWidgetCache
+import ru.svoytil.agent.widget.refreshCalendarWidgets
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
-fun CalendarScreen() {
+fun CalendarScreen(openEventId: Long = -1L) {
     var month by remember { mutableStateOf(YearMonth.now()) }
     var selectedDay by remember { mutableStateOf<LocalDate?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
@@ -56,6 +63,38 @@ fun CalendarScreen() {
     var refreshKey by remember { mutableStateOf(0) }
     var formKind by remember { mutableStateOf<String?>(null) }
     var editingEvent by remember { mutableStateOf<CalendarEventDto?>(null) }
+    var viewingEvent by remember { mutableStateOf<CalendarEventDto?>(null) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    LaunchedEffect(openEventId) {
+        if (openEventId > 0) {
+            try {
+                viewingEvent = withContext(Dispatchers.IO) { ApiClient.api.getEvent(openEventId) }
+            } catch (e: Exception) {
+                error = e.message
+            }
+        }
+    }
+
+    fun deleteEventNow(ev: CalendarEventDto) {
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val resp = ApiClient.api.deleteEvent(ev.id)
+                    if (!resp.isSuccessful) throw RuntimeException("Ошибка удаления (${resp.code()})")
+                }
+                invalidateCalendarWidgetCache()
+                withContext(Dispatchers.IO) { refreshCalendarWidgets(context) }
+                viewingEvent = null
+                showDeleteConfirm = false
+                refreshKey++
+            } catch (e: Exception) {
+                error = e.message
+            }
+        }
+    }
 
     LaunchedEffect(month, refreshKey) {
         loading = true
@@ -193,7 +232,7 @@ fun CalendarScreen() {
                             Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp)
-                                .clickable { editingEvent = event; formKind = event.kind }
+                                .clickable { viewingEvent = event }
                         ) {
                             Column(Modifier.padding(12.dp)) {
                                 Text(event.title, style = MaterialTheme.typography.titleSmall, color = color)
@@ -244,6 +283,69 @@ fun CalendarScreen() {
                 formKind = null
                 editingEvent = null
                 refreshKey++
+            },
+        )
+    }
+
+    if (viewingEvent != null) {
+        val ev = viewingEvent!!
+        val color = if (ev.kind == "birthday") {
+            Color(0xFFFDD835)
+        } else {
+            when (ev.importance) {
+                "medium" -> Color(0xFF43A047)
+                "low" -> Color(0xFF1E88E5)
+                else -> Color(0xFFE53935)
+            }
+        }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(16.dp)
+        ) {
+            Box(Modifier.fillMaxWidth()) {
+                TextButton(onClick = { viewingEvent = null }) { Text("← Назад") }
+                Text(
+                    if (ev.kind == "birthday") "День рождения" else "Задача",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.align(Alignment.Center),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(ev.title, style = MaterialTheme.typography.titleLarge, color = color)
+            Spacer(Modifier.height(4.dp))
+            Text(formatEventDateTime(ev.startAt), style = MaterialTheme.typography.bodyMedium)
+            ev.location?.let { Text("📍 $it", style = MaterialTheme.typography.bodyMedium) }
+            ev.description?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, style = MaterialTheme.typography.bodyMedium)
+            }
+            Spacer(Modifier.height(24.dp))
+            Button(
+                onClick = { editingEvent = ev; formKind = ev.kind; viewingEvent = null },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Редактировать") }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = { showDeleteConfirm = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
+        }
+    }
+
+    if (showDeleteConfirm && viewingEvent != null) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text("Удалить?") },
+            text = { Text("Задача будет удалена без возможности восстановления.") },
+            confirmButton = {
+                TextButton(onClick = { deleteEventNow(viewingEvent!!) }) {
+                    Text("Удалить", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) { Text("Отмена") }
             },
         )
     }

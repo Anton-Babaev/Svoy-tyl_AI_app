@@ -225,12 +225,15 @@ class CalendarWidget : GlanceAppWidget() {
 
                             Box(
                                 modifier = GlanceModifier.defaultWeight().fillMaxHeight()
+                                    .background(ColorProvider(LINE))
                                     .padding(1.dp)
-                                    .background(ColorProvider(CELL)),
-                                contentAlignment = Alignment.TopCenter
                             ) {
-                                if (inMonth) {
-                                    Column(GlanceModifier.fillMaxSize()) {
+                                Box(
+                                    modifier = GlanceModifier.fillMaxSize().background(ColorProvider(CELL)),
+                                    contentAlignment = Alignment.TopCenter
+                                ) {
+                                    if (inMonth) {
+                                        Column(GlanceModifier.fillMaxSize()) {
                                         Text(
                                             dayNum.toString(),
                                             modifier = GlanceModifier.fillMaxWidth().padding(top = 2.dp),
@@ -270,6 +273,7 @@ class CalendarWidget : GlanceAppWidget() {
                                             }
                                         }
                                     }
+                                }
                                 }
                             }
                         }

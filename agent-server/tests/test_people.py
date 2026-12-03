@@ -1,6 +1,19 @@
 """Тесты личной CRM (сохранённые контакты)."""
 
 
+def test_save_person_info_tool(session):
+    from app.models import Person
+    from app.services.tools import tool_save_person_info
+
+    r = tool_save_person_info(session, {"name": "Иванов", "position": "Юрист", "interests": "рыбалка"})
+    assert r["ok"]
+    # повторный вызов дополняет увлечения и не затирает должность
+    tool_save_person_info(session, {"name": "Иванов", "interests": "охота"})
+    p = session.query(Person).filter(Person.name == "Иванов").one()
+    assert p.position == "Юрист"
+    assert "рыбалка" in p.interests and "охота" in p.interests
+
+
 def test_people_crud(client, auth_headers):
     r = client.post(
         "/people",

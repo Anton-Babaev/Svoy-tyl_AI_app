@@ -67,6 +67,13 @@ class CreateTaskArgs(_Base):
         return _iso(v)
 
 
+class SavePersonInfoArgs(_Base):
+    name: str = Field(min_length=1, max_length=TITLE_MAX)
+    position: str | None = Field(default=None, max_length=TITLE_MAX)
+    interests: str | None = Field(default=None, max_length=TEXT_MAX)
+    agreements: str | None = Field(default=None, max_length=TEXT_MAX)
+
+
 class CreateBirthdayArgs(_Base):
     name: str = Field(min_length=1, max_length=TITLE_MAX)
     date: str = Field(min_length=1, max_length=40)
@@ -141,6 +148,7 @@ TOOL_ARGS_SCHEMAS: dict[str, type[BaseModel]] = {
     "create_reminder": CreateReminderArgs,
     "create_event": CreateEventArgs,
     "create_task": CreateTaskArgs,
+    "save_person_info": SavePersonInfoArgs,
     "create_birthday": CreateBirthdayArgs,
     "draft_news": DraftNewsArgs,
     "create_site_event": CreateSiteEventArgs,

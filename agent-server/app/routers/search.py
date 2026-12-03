@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import get_current_device
-from ..models import CalendarEvent, ContentDraft, Device, NewsPost
+from ..models import CalendarEvent, ContentDraft, Device, NewsPost, Person
 
 router = APIRouter(prefix="/search", tags=["search"])
 
@@ -91,6 +91,29 @@ def search(
             "title": c.title,
             "subtitle": _TYPE_LABELS.get(c.content_type, c.content_type) + " · " + c.status,
             "kind": c.content_type,
+        })
+
+    # Контакты (люди)
+    for p in (
+        db.query(Person)
+        .filter(
+            or_(
+                Person.name.ilike(like),
+                Person.position.ilike(like),
+                Person.interests.ilike(like),
+                Person.agreements.ilike(like),
+            )
+        )
+        .order_by(Person.name)
+        .limit(20)
+        .all()
+    ):
+        results.append({
+            "type": "person",
+            "id": p.id,
+            "title": p.name,
+            "subtitle": p.position or "Контакт",
+            "kind": "person",
         })
 
     return results

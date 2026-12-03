@@ -100,6 +100,27 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "save_person_info",
+            "description": (
+                "Запомнить информацию о человеке (контакт): должность, увлечения, договорённости. "
+                "Если человека ещё нет — создаст. Если договорённость содержит дату/время, "
+                "дополнительно создай задачу/напоминание через create_task/create_reminder."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "description": "Имя человека"},
+                    "position": {"type": "string", "description": "Должность/роль"},
+                    "interests": {"type": "string", "description": "Увлечения"},
+                    "agreements": {"type": "string", "description": "Договорённости"},
+                },
+                "required": ["name"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "draft_news",
             "description": (
                 "Подготовить НОВОСТЬ для публикации на сайте и в соцсетях (заголовок, превью, полный текст). "

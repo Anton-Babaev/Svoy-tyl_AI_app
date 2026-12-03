@@ -29,6 +29,7 @@ import ru.svoytil.agent.data.ApiClient
 import ru.svoytil.agent.data.SearchResultDto
 
 private fun typeIcon(r: SearchResultDto): String = when {
+    r.type == "person" -> "👤"
     r.type == "news" -> "📰"
     r.kind == "birthday" -> "🎂"
     r.type == "calendar" -> "☑️"

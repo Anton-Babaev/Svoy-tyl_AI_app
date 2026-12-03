@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
-from ..models import CalendarEvent, ContentDraft, NewsPost
+from ..models import CalendarEvent, ContentDraft, NewsPost, Person
 from .news import create_news_post
 
 MOSCOW = ZoneInfo("Europe/Moscow")
@@ -210,6 +210,26 @@ def tool_backup_contacts(db: Session, args: dict) -> dict:
     return {"ok": True, "message": "Бэкап контактов запускается с телефона при следующей синхронизации."}
 
 
+def tool_save_person_info(db: Session, args: dict) -> dict:
+    """Запомнить информацию о человеке (контакт): должность/увлечения/договорённости."""
+    name = args["name"].strip()
+    person = db.query(Person).filter(Person.name.ilike(name)).first()
+    if person is None:
+        person = Person(name=name)
+        db.add(person)
+        db.flush()
+    if args.get("position"):
+        person.position = args["position"].strip()
+    if args.get("interests"):
+        new = args["interests"].strip()
+        person.interests = new if not person.interests else (person.interests + ", " + new)
+    if args.get("agreements"):
+        new = args["agreements"].strip()
+        person.agreements = new if not person.agreements else (person.agreements + "; " + new)
+    db.commit()
+    return {"ok": True, "person_id": person.id, "name": person.name}
+
+
 TOOL_DISPATCHER = {
     "create_reminder": tool_create_reminder,
     "create_event": tool_create_event,
@@ -222,4 +242,5 @@ TOOL_DISPATCHER = {
     "add_team_member": tool_add_team_member,
     "list_calendar": tool_list_calendar,
     "backup_contacts": tool_backup_contacts,
+    "save_person_info": tool_save_person_info,
 }

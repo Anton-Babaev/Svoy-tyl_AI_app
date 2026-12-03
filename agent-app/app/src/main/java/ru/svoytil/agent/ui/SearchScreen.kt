@@ -62,8 +62,6 @@ fun SearchScreen() {
     }
 
     Column(Modifier.fillMaxWidth().padding(16.dp)) {
-        Text("Поиск", style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },

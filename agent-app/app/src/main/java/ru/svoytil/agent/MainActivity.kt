@@ -2,6 +2,7 @@ package ru.svoytil.agent
 
 import android.Manifest
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -128,7 +129,13 @@ class MainActivity : ComponentActivity() {
                                 scope.launch {
                                     try {
                                         AppUpdater.downloadAndInstall(this@MainActivity)
-                                    } catch (_: Exception) { }
+                                    } catch (e: Exception) {
+                                        Toast.makeText(
+                                            this@MainActivity,
+                                            "Ошибка обновления: ${e.message}",
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    }
                                 }
                             }) { Text("Обновить") }
                         },

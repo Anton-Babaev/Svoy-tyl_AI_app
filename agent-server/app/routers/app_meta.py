@@ -1,7 +1,6 @@
 """Метаданные приложения: версия для автообновления APK."""
 
 import hashlib
-from functools import lru_cache
 from pathlib import Path
 
 from fastapi import APIRouter
@@ -11,11 +10,19 @@ from ..config import get_settings
 router = APIRouter(prefix="/app", tags=["app"])
 
 
-@lru_cache(maxsize=1)
 def _apk_sha256(apk_path: str) -> str:
-    """SHA-256 APK-файла (кэшируется; сбрасывается при рестарте после деплоя)."""
+    """SHA-256 APK-файла.
+
+    Считается на каждый запрос: файл перезаписывается при загрузке без рестарта
+    процесса, поэтому кэшировать результат нельзя (иначе отдаём устаревшую сумму,
+    и приложение отклоняет скачанный APK по целостности).
+    """
     try:
-        return hashlib.sha256(Path(apk_path).read_bytes()).hexdigest()
+        digest = hashlib.sha256()
+        with open(apk_path, "rb") as f:
+            for chunk in iter(lambda: f.read(65536), b""):
+                digest.update(chunk)
+        return digest.hexdigest()
     except OSError:
         return ""
 

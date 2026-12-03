@@ -125,7 +125,14 @@ fun CalendarScreen(openEventId: Long = -1L, onBack: (() -> Unit)? = null) {
     Column(Modifier.fillMaxWidth().statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             if (onBack != null) {
-                TextButton(onClick = { onBack() }) { Text("← Назад") }
+                Box(Modifier.fillMaxWidth()) {
+                    TextButton(onClick = { onBack() }) { Text("← Назад") }
+                    Text(
+                        "Календарь",
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                }
             }
             // Шапка: ‹ Месяц ›
             Row(

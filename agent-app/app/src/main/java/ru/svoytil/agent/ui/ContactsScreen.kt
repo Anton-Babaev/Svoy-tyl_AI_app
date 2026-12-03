@@ -131,7 +131,14 @@ fun ContactsScreen(onBack: (() -> Unit)? = null) {
         else -> {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 if (onBack != null) {
-                    TextButton(onClick = { onBack() }) { Text("← Назад") }
+                    Box(Modifier.fillMaxWidth().padding(16.dp)) {
+                        TextButton(onClick = { onBack() }) { Text("← Назад") }
+                        Text(
+                            "Контакты",
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.align(Alignment.Center),
+                        )
+                    }
                 }
                 PeopleList(people, onImport = { importing = true }, onOpen = { editing = it })
             }
@@ -149,8 +156,6 @@ private fun PeopleList(
     onOpen: (PersonDto) -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Контакты", style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(12.dp))
         Button(onClick = onImport, modifier = Modifier.fillMaxWidth()) {
             Text("📥 Импорт из записной книги")
         }

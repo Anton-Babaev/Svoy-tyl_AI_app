@@ -213,8 +213,14 @@ private fun ApprovalSection(onBack: () -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        TextButton(onClick = onBack) { Text("← Назад") }
-        Text("На согласовании", style = MaterialTheme.typography.titleLarge)
+        Box(Modifier.fillMaxWidth()) {
+            TextButton(onClick = onBack) { Text("← Назад") }
+            Text(
+                "На согласовании",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
         Spacer(Modifier.height(8.dp))
 
         if (!loaded) {

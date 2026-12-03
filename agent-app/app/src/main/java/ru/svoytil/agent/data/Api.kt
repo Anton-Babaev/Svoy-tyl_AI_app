@@ -151,11 +151,11 @@ data class NewsDto(
 )
 
 data class NewsUpdateRequest(
-    @SerializedName("title") val title: String,
-    @SerializedName("short_text") val shortText: String?,
-    @SerializedName("body") val body: String,
-    @SerializedName("link") val link: String?,
-    @SerializedName("rutube_iframe") val rutubeIframe: String?,
+    @SerializedName("title") val title: String? = null,
+    @SerializedName("short_text") val shortText: String? = null,
+    @SerializedName("body") val body: String? = null,
+    @SerializedName("link") val link: String? = null,
+    @SerializedName("rutube_iframe") val rutubeIframe: String? = null,
 )
 
 data class NewsImageDto(

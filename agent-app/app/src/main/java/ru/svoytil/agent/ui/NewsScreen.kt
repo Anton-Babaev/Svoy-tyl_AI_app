@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -203,9 +204,7 @@ private fun NewsCard(
     onError: (String) -> Unit,
 ) {
     var title by remember(item.id) { mutableStateOf(item.title) }
-    var shortText by remember(item.id) { mutableStateOf(item.shortText ?: "") }
     var body by remember(item.id) { mutableStateOf(item.body) }
-    var link by remember(item.id) { mutableStateOf(item.link ?: "") }
     var videoUrl by remember(item.id) { mutableStateOf(item.rutubeIframe ?: "") }
     var images by remember(item.id) { mutableStateOf<List<NewsImageDto>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
@@ -259,27 +258,11 @@ private fun NewsCard(
             )
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
-                value = shortText,
-                onValueChange = { shortText = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Превью (для соцсетей)") },
-                minLines = 2,
-            )
-            Spacer(Modifier.height(6.dp))
-            OutlinedTextField(
                 value = body,
                 onValueChange = { body = it },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Текст новости") },
                 minLines = 3,
-            )
-            Spacer(Modifier.height(6.dp))
-            OutlinedTextField(
-                value = link,
-                onValueChange = { link = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Ссылка (необязательно)") },
-                singleLine = true,
             )
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
@@ -343,69 +326,56 @@ private fun NewsCard(
             }
             Spacer(Modifier.height(8.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    enabled = !busy && title.isNotBlank() && body.isNotBlank(),
-                    onClick = {
-                        scope.launch {
-                            busy = true
-                            try {
-                                withContext(Dispatchers.IO) {
-                                    ApiClient.api.updateNews(
-                                        item.id,
-                                        NewsUpdateRequest(
-                                            title = title.trim(),
-                                            shortText = shortText.trim().ifBlank { null },
-                                            body = body.trim(),
-                                            link = link.trim().ifBlank { null },
-                                            rutubeIframe = videoUrl.trim().ifBlank { null },
-                                        ),
-                                    )
-                                }
-                                onChanged()
-                            } catch (e: Exception) {
-                                onError(e.message ?: "Ошибка сохранения")
-                            } finally {
-                                busy = false
+            Button(
+                enabled = !busy && title.isNotBlank() && body.isNotBlank(),
+                onClick = {
+                    scope.launch {
+                        busy = true
+                        try {
+                            withContext(Dispatchers.IO) {
+                                ApiClient.api.updateNews(
+                                    item.id,
+                                    NewsUpdateRequest(
+                                        title = title.trim(),
+                                        body = body.trim(),
+                                        rutubeIframe = videoUrl.trim().ifBlank { null },
+                                    ),
+                                )
+                                ApiClient.api.approveNews(item.id)
                             }
+                            onChanged()
+                        } catch (e: Exception) {
+                            onError(e.message ?: "Ошибка публикации")
+                        } finally {
+                            busy = false
                         }
-                    },
-                ) { Text("Сохранить") }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Опубликовать") }
 
-                Button(
-                    enabled = !busy,
-                    onClick = {
-                        scope.launch {
-                            busy = true
-                            try {
-                                withContext(Dispatchers.IO) { ApiClient.api.approveNews(item.id) }
-                                onChanged()
-                            } catch (e: Exception) {
-                                onError(e.message ?: "Ошибка публикации")
-                            } finally {
-                                busy = false
-                            }
+            Spacer(Modifier.height(8.dp))
+            Button(
+                enabled = !busy,
+                onClick = {
+                    scope.launch {
+                        busy = true
+                        try {
+                            withContext(Dispatchers.IO) { ApiClient.api.rejectNews(item.id) }
+                            onChanged()
+                        } catch (e: Exception) {
+                            onError(e.message ?: "Ошибка")
+                        } finally {
+                            busy = false
                         }
-                    },
-                ) { Text("Опубликовать") }
-
-                OutlinedButton(
-                    enabled = !busy,
-                    onClick = {
-                        scope.launch {
-                            busy = true
-                            try {
-                                withContext(Dispatchers.IO) { ApiClient.api.rejectNews(item.id) }
-                                onChanged()
-                            } catch (e: Exception) {
-                                onError(e.message ?: "Ошибка")
-                            } finally {
-                                busy = false
-                            }
-                        }
-                    },
-                ) { Text("Отклонить") }
-            }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                ),
+            ) { Text("Отклонить") }
         }
     }
 }

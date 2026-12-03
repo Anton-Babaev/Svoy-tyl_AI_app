@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -36,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -125,7 +127,7 @@ fun AttentionCard(
         ?.filterValues { it is Map<*, *> && it["ok"] != true }
         ?: emptyMap()
 
-    Card(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+    Card(Modifier.fillMaxWidth().padding(vertical = 6.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
         Column(Modifier.padding(12.dp)) {
             Text(item.title, style = MaterialTheme.typography.titleSmall)
             Text(
@@ -247,7 +249,7 @@ fun NewsCard(
         }
     }
 
-    Card(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+    Card(Modifier.fillMaxWidth().padding(vertical = 6.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
         Column(Modifier.padding(12.dp)) {
             OutlinedTextField(
                 value = title,
@@ -355,7 +357,7 @@ fun NewsCard(
             ) { Text("Опубликовать") }
 
             Spacer(Modifier.height(8.dp))
-            Button(
+            OutlinedButton(
                 enabled = !busy,
                 onClick = {
                     scope.launch {
@@ -371,11 +373,7 @@ fun NewsCard(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError,
-                ),
-            ) { Text("Отклонить") }
+            ) { Text("Отклонить", color = MaterialTheme.colorScheme.error) }
         }
     }
 }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -332,7 +333,7 @@ private fun EmptyHint() {
 
 @Composable
 private fun NewsSummaryCard(item: NewsDto, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable(onClick = onClick)) {
+    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = Color.White)) {
         Column(Modifier.padding(12.dp)) {
             Text("📰 ${item.title}", style = MaterialTheme.typography.titleSmall)
             Text("Новость", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
@@ -361,7 +362,7 @@ private fun draftSummary(payload: Map<String, Any?>?): String {
 
 @Composable
 private fun ContentSummaryCard(draft: ContentDraftDto, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable(onClick = onClick)) {
+    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = Color.White)) {
         Column(Modifier.padding(12.dp)) {
             Text("${contentTypeLabel(draft)}: ${draft.title}", style = MaterialTheme.typography.titleSmall)
             val s = draftSummary(draft.payload)
@@ -437,7 +438,7 @@ private fun ContentDraftEditCard(
         }
     }
 
-    Card(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+    Card(Modifier.fillMaxWidth().padding(vertical = 6.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
         Column(Modifier.padding(12.dp)) {
             Text(contentTypeLabel(draft), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(6.dp))

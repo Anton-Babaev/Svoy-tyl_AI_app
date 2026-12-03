@@ -57,16 +57,16 @@ private object EventCache {
     @Volatile var timestamp: Long = 0L
 }
 
-// Тёмная тема (как в Google Календаре)
-private val BG = Color(0xFF1C1B1F)
-private val CELL = Color(0xFF36323F)
+// Тёмная тема
+private val BG = Color(0xFF1C1B1F)        // фон виджета (он же — линии сетки)
+private val CELL = Color(0xFF3A3742)      // ячейка (светлее фона → видны границы)
 private val SURFACE = Color(0xFF3A3742)
 private val TEXT = Color(0xFFE6E1E5)
 private val MUTED = Color(0xFF938F99)
 private val PRIMARY = Color(0xFF9A82DB)
 private val ON_PRIMARY = Color(0xFF1C1B1F)
 
-// Цвета важности задач + дней рождения
+// Цвета важности задач + дней рождения (фон выделения)
 private val RED = Color(0xFFE53935)      // очень важно
 private val GREEN = Color(0xFF43A047)    // важно
 private val BLUE = Color(0xFF1E88E5)     // прочее
@@ -100,7 +100,6 @@ class CalendarWidget : GlanceAppWidget() {
     }
 
     private suspend fun fetchEvents(context: Context): List<CalendarEventDto> {
-        // Кэшируем события на 10 минут, чтобы переключение месяца не блокировалось сетью.
         val now = System.currentTimeMillis()
         if (now - EventCache.timestamp < 10 * 60 * 1000L) {
             return EventCache.events
@@ -108,7 +107,6 @@ class CalendarWidget : GlanceAppWidget() {
         return try {
             ApiClient.init { TokenStore(context).token }
             val all = withContext(Dispatchers.IO) { ApiClient.api.upcoming("month") }
-            // В виджете показываем только задачи и дни рождения
             val filtered = all.filter { it.kind == "task" || it.kind == "birthday" }
             EventCache.events = filtered
             EventCache.timestamp = now
@@ -129,9 +127,9 @@ class CalendarWidget : GlanceAppWidget() {
         Column(
             modifier = GlanceModifier.fillMaxSize()
                 .background(ColorProvider(BG))
-                .padding(6.dp)
+                .padding(4.dp)
         ) {
-            // Шапка: ‹  Название месяца  ›  +
+            // Шапка
             Row(
                 modifier = GlanceModifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -142,13 +140,13 @@ class CalendarWidget : GlanceAppWidget() {
                         .background(ColorProvider(SURFACE))
                         .cornerRadius(10.dp)
                         .clickable(actionRunCallback<NavCallback>(actionParametersOf(DeltaKey to -1)))
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                    style = TextStyle(fontSize = 28.sp, color = ColorProvider(TEXT))
+                        .padding(horizontal = 10.dp, vertical = 2.dp),
+                    style = TextStyle(fontSize = 24.sp, color = ColorProvider(TEXT))
                 )
                 Text(
                     title,
                     modifier = GlanceModifier.defaultWeight().padding(horizontal = 4.dp),
-                    style = TextStyle(fontSize = 22.sp, color = ColorProvider(TEXT), textAlign = TextAlign.Center)
+                    style = TextStyle(fontSize = 18.sp, color = ColorProvider(TEXT), textAlign = TextAlign.Center)
                 )
                 Text(
                     "›",
@@ -156,8 +154,8 @@ class CalendarWidget : GlanceAppWidget() {
                         .background(ColorProvider(SURFACE))
                         .cornerRadius(10.dp)
                         .clickable(actionRunCallback<NavCallback>(actionParametersOf(DeltaKey to 1)))
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                    style = TextStyle(fontSize = 28.sp, color = ColorProvider(TEXT))
+                        .padding(horizontal = 10.dp, vertical = 2.dp),
+                    style = TextStyle(fontSize = 24.sp, color = ColorProvider(TEXT))
                 )
                 Text(
                     "+",
@@ -165,12 +163,12 @@ class CalendarWidget : GlanceAppWidget() {
                         .background(ColorProvider(SURFACE))
                         .cornerRadius(10.dp)
                         .clickable(actionStartActivity<MainActivity>())
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                    style = TextStyle(fontSize = 28.sp, color = ColorProvider(TEXT))
+                        .padding(horizontal = 10.dp, vertical = 2.dp),
+                    style = TextStyle(fontSize = 24.sp, color = ColorProvider(TEXT))
                 )
             }
 
-            Spacer(GlanceModifier.height(8.dp))
+            Spacer(GlanceModifier.height(6.dp))
 
             // Дни недели
             Row(modifier = GlanceModifier.fillMaxWidth()) {
@@ -183,66 +181,72 @@ class CalendarWidget : GlanceAppWidget() {
                 }
             }
 
-            Spacer(GlanceModifier.height(6.dp))
+            Spacer(GlanceModifier.height(4.dp))
 
-            // Сетка 6x7
+            // Сетка 6x7 — заполняет всю оставшуюся высоту виджета
             val first = month.atDay(1)
-            val startOffset = first.dayOfWeek.value - 1 // понедельник = 0
+            val startOffset = first.dayOfWeek.value - 1
             val daysInMonth = month.lengthOfMonth()
-            for (week in 0 until 6) {
-                Row(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
-                    for (d in 0 until 7) {
-                        val dayNum = week * 7 + d - startOffset + 1
-                        val inMonth = dayNum in 1..daysInMonth
-                        val key = if (inMonth) {
-                            String.format("%04d-%02d-%02d", month.year, month.monthValue, dayNum)
-                        } else {
-                            ""
-                        }
-                        val isToday = inMonth && month.year == today.year &&
-                            month.monthValue == today.monthValue && dayNum == today.dayOfMonth
-                        Box(
-                            modifier = GlanceModifier.defaultWeight().fillMaxHeight()
-                                .padding(1.dp)
-                                .background(ColorProvider(CELL)),
-                            contentAlignment = Alignment.TopCenter
-                        ) {
-                            if (inMonth) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(
-                                        dayNum.toString(),
-                                        modifier = if (isToday) {
-                                            GlanceModifier
-                                                .background(ColorProvider(PRIMARY))
-                                                .cornerRadius(16.dp)
-                                                .padding(horizontal = 7.dp, vertical = 2.dp)
-                                        } else {
-                                            GlanceModifier.padding(top = 2.dp)
-                                        },
-                                        style = TextStyle(
-                                            fontSize = 13.sp,
-                                            color = ColorProvider(if (isToday) ON_PRIMARY else TEXT),
+
+            Column(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
+                for (week in 0 until 6) {
+                    Row(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
+                        for (d in 0 until 7) {
+                            val dayNum = week * 7 + d - startOffset + 1
+                            val inMonth = dayNum in 1..daysInMonth
+                            val key = if (inMonth) {
+                                String.format("%04d-%02d-%02d", month.year, month.monthValue, dayNum)
+                            } else {
+                                ""
+                            }
+                            val isToday = inMonth && month.year == today.year &&
+                                month.monthValue == today.monthValue && dayNum == today.dayOfMonth
+
+                            Box(
+                                modifier = GlanceModifier.defaultWeight().fillMaxHeight()
+                                    .padding(1.dp)
+                                    .background(ColorProvider(CELL)),
+                                contentAlignment = Alignment.TopCenter
+                            ) {
+                                if (inMonth) {
+                                    Column(GlanceModifier.fillMaxSize()) {
+                                        Text(
+                                            dayNum.toString(),
+                                            modifier = GlanceModifier.fillMaxWidth().padding(top = 2.dp),
+                                            style = TextStyle(
+                                                fontSize = 13.sp,
+                                                color = ColorProvider(if (isToday) PRIMARY else TEXT),
+                                                textAlign = TextAlign.Center,
+                                            ),
                                         )
-                                    )
-                                    val dayEvents = eventsByDay[key] ?: emptyList()
-                                    dayEvents.take(3).forEach { ev ->
-                                        if (ev.kind == "birthday") {
-                                            Text(
-                                                "🎂 " + ev.title.take(8),
-                                                style = TextStyle(fontSize = 9.sp, color = ColorProvider(YELLOW)),
-                                                maxLines = 1,
-                                            )
-                                        } else {
-                                            val color = when (ev.importance) {
-                                                "medium" -> GREEN
-                                                "low" -> BLUE
-                                                else -> RED
+                                        val dayEvents = eventsByDay[key] ?: emptyList()
+                                        dayEvents.take(3).forEach { ev ->
+                                            if (ev.kind == "birthday") {
+                                                Text(
+                                                    "🎂 " + ev.title.take(8),
+                                                    modifier = GlanceModifier
+                                                        .background(ColorProvider(YELLOW))
+                                                        .cornerRadius(4.dp)
+                                                        .padding(horizontal = 2.dp, vertical = 1.dp),
+                                                    style = TextStyle(fontSize = 11.sp, color = ColorProvider(ON_PRIMARY), textAlign = TextAlign.Start),
+                                                    maxLines = 1,
+                                                )
+                                            } else {
+                                                val color = when (ev.importance) {
+                                                    "medium" -> GREEN
+                                                    "low" -> BLUE
+                                                    else -> RED
+                                                }
+                                                Text(
+                                                    ev.title.take(10),
+                                                    modifier = GlanceModifier
+                                                        .background(ColorProvider(color))
+                                                        .cornerRadius(4.dp)
+                                                        .padding(horizontal = 2.dp, vertical = 1.dp),
+                                                    style = TextStyle(fontSize = 11.sp, color = ColorProvider(ON_PRIMARY), textAlign = TextAlign.Start),
+                                                    maxLines = 1,
+                                                )
                                             }
-                                            Text(
-                                                ev.title.take(10),
-                                                style = TextStyle(fontSize = 9.sp, color = ColorProvider(color)),
-                                                maxLines = 1,
-                                            )
                                         }
                                     }
                                 }

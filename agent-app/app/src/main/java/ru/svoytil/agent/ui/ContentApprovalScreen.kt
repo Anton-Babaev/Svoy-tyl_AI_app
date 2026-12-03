@@ -70,15 +70,15 @@ fun ContentApprovalScreen() {
 
     LaunchedEffect(Unit) { reload() }
 
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(16.dp)) {
         Text("Контент на согласование", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(8.dp))
         when {
             error != null -> Text("Ошибка: $error", color = MaterialTheme.colorScheme.error)
             drafts == null -> CircularProgressIndicator()
             drafts!!.isEmpty() -> Text("Нет контента на согласовании")
-            else -> LazyColumn {
-                items(drafts!!, key = { it.id }) { draft ->
+            else -> Column {
+                drafts!!.forEach { draft ->
                     ContentDraftCard(draft, onChanged = { reload() }, onError = { error = it })
                 }
             }

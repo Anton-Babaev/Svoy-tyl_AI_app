@@ -78,15 +78,15 @@ fun NewsScreen() {
 
     LaunchedEffect(Unit) { reload() }
 
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(16.dp)) {
         Text("На согласование", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(8.dp))
         when {
             error != null -> Text("Ошибка: $error", color = MaterialTheme.colorScheme.error)
             news == null -> CircularProgressIndicator()
             news!!.isEmpty() -> Text("Нет новостей на согласовании. Создайте голосом: «опубликуй новость…»")
-            else -> LazyColumn {
-                items(news!!, key = { it.id }) { item ->
+            else -> Column {
+                news!!.forEach { item ->
                     NewsCard(item, onChanged = { reload() }, onError = { error = it })
                 }
             }

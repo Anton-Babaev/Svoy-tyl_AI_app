@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 import ru.svoytil.agent.ui.CalendarScreen
 import ru.svoytil.agent.ui.ContactsScreen
 import ru.svoytil.agent.ui.ContentApprovalScreen
+import ru.svoytil.agent.ui.HomeScreen
 import ru.svoytil.agent.ui.NewsScreen
 import ru.svoytil.agent.ui.SearchScreen
 import ru.svoytil.agent.ui.VoiceScreen
@@ -70,8 +71,6 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                var tab by remember { mutableIntStateOf(if (initialEventId > 0) 1 else 0) }
-                var voiceSeed by remember { mutableStateOf("") }
                 var showUpdateDialog by remember { mutableStateOf(false) }
                 val scope = rememberCoroutineScope()
 
@@ -82,59 +81,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                Scaffold(
-                    bottomBar = {
-                        NavigationBar {
-                            NavigationBarItem(
-                                selected = tab == 0,
-                                onClick = { tab = 0 },
-                                icon = { Text("📋") },
-                                label = { Text("Задачи") },
-                            )
-                            NavigationBarItem(
-                                selected = tab == 1,
-                                onClick = { tab = 1 },
-                                icon = { Text("📅") },
-                                label = { Text("Календарь") },
-                            )
-                            NavigationBarItem(
-                                selected = tab == 2,
-                                onClick = { tab = 2 },
-                                icon = { Text("📰") },
-                                label = { Text("Согласование", maxLines = 1, fontSize = 11.sp) },
-                            )
-                            NavigationBarItem(
-                                selected = tab == 3,
-                                onClick = { tab = 3 },
-                                icon = { Text("🗂️") },
-                                label = { Text("Контент") },
-                            )
-                            NavigationBarItem(
-                                selected = tab == 4,
-                                onClick = { tab = 4 },
-                                icon = { Text("🔍") },
-                                label = { Text("Поиск") },
-                            )
-                            NavigationBarItem(
-                                selected = tab == 5,
-                                onClick = { tab = 5 },
-                                icon = { Text("👤") },
-                                label = { Text("Контакты") },
-                            )
-                        }
-                    },
-                ) { padding ->
-                    Box(Modifier.fillMaxSize().padding(padding)) {
-                        when (tab) {
-                            0 -> VoiceScreen(tokenStore, seed = voiceSeed, onNewsCreated = { tab = 2 })
-                            1 -> CalendarScreen(openEventId = initialEventId)
-                            2 -> NewsScreen()
-                            3 -> ContentApprovalScreen()
-                            4 -> SearchScreen()
-                            5 -> ContactsScreen()
-                        }
-                    }
-                }
+                HomeScreen(tokenStore, openEventId = initialEventId)
 
                 if (showUpdateDialog) {
                     AlertDialog(

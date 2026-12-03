@@ -61,7 +61,7 @@ fun SearchScreen() {
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(16.dp)) {
         Text("Поиск", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
@@ -87,8 +87,8 @@ fun SearchScreen() {
                 "Ничего не найдено",
                 color = MaterialTheme.colorScheme.outline,
             )
-            else -> LazyColumn {
-                items(results) { r ->
+            else -> Column {
+                results.forEach { r ->
                     Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                         Column(Modifier.padding(12.dp)) {
                             Text(

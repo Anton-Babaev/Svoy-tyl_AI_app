@@ -54,7 +54,7 @@ fun VoiceScreen(tokenStore: TokenStore, seed: String = "", onNewsCreated: () -> 
 // Регистрация устройства
 // ---------------------------------------------------------------------------
 @Composable
-private fun RegistrationForm(tokenStore: TokenStore, onRegistered: () -> Unit) {
+fun RegistrationForm(tokenStore: TokenStore, onRegistered: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }

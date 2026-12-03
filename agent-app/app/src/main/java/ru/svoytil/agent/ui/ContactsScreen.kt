@@ -151,8 +151,8 @@ private fun PeopleList(
                 color = MaterialTheme.colorScheme.outline,
             )
         } else {
-            LazyColumn {
-                items(people) { p ->
+            Column {
+                people.forEach { p ->
                     Card(
                         Modifier
                             .fillMaxWidth()
@@ -259,8 +259,8 @@ private fun ImportScreen(onBack: () -> Unit, onDone: () -> Unit) {
         }
         Spacer(Modifier.height(8.dp))
 
-        LazyColumn(Modifier.weight(1f)) {
-            items(contacts) { c ->
+        Column {
+            contacts.forEach { c ->
                 Row(
                     Modifier.fillMaxWidth().clickable {
                         selected = if (c.id in selected) selected - c.id else selected + c.id

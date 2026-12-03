@@ -120,8 +120,8 @@ fun CalendarScreen(openEventId: Long = -1L) {
         events.filter { d != null && it.startAt.take(10) == d }
     }
 
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
             // Шапка: ‹ Месяц ›
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -152,6 +152,9 @@ fun CalendarScreen(openEventId: Long = -1L) {
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
+                TextButton(onClick = { showCreateDialog = true }) {
+                    Text("+", style = MaterialTheme.typography.titleLarge)
+                }
             }
 
             Spacer(Modifier.height(12.dp))
@@ -217,8 +220,8 @@ fun CalendarScreen(openEventId: Long = -1L) {
                     "Нет событий",
                     color = MaterialTheme.colorScheme.outline
                 )
-                else -> LazyColumn {
-                    items(visibleEvents) { event ->
+                else -> Column {
+                    visibleEvents.forEach { event ->
                         val color = if (event.kind == "birthday") {
                             Color(0xFFFDD835)
                         } else {
@@ -245,12 +248,6 @@ fun CalendarScreen(openEventId: Long = -1L) {
             }
         }
 
-        FloatingActionButton(
-            onClick = { showCreateDialog = true },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        ) {
-            Text("+", style = MaterialTheme.typography.headlineSmall)
-        }
     }
 
     if (showCreateDialog) {

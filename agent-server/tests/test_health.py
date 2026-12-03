@@ -4,4 +4,7 @@
 def test_health(client):
     r = client.get("/health")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok"}
+    data = r.json()
+    assert data["status"] == "ok"
+    assert data["db"] == "ok"
+    assert data["llm_configured"] is True  # conftest задаёт DEEPSEEK_API_KEY

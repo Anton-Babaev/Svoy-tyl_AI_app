@@ -9,6 +9,7 @@ from typing import Any
 import httpx
 
 from ..config import get_settings
+from .http import with_retry
 
 settings = get_settings()
 
@@ -251,6 +252,15 @@ class DeepSeekClient:
             "Content-Type": "application/json",
         }
 
+    def _post(self, payload: dict[str, Any]) -> httpx.Response:
+        """Отправляет POST к chat/completions (без ретрая — им управляет with_retry)."""
+        with httpx.Client(timeout=60.0) as client:
+            return client.post(
+                f"{self._base_url}/chat/completions",
+                headers=self._headers(),
+                json=payload,
+            )
+
     def chat(
         self,
         messages: list[dict[str, Any]],
@@ -271,14 +281,9 @@ class DeepSeekClient:
             payload["tools"] = tools
 
         try:
-            with httpx.Client(timeout=60.0) as client:
-                resp = client.post(
-                    f"{self._base_url}/chat/completions",
-                    headers=self._headers(),
-                    json=payload,
-                )
-                resp.raise_for_status()
-                data = resp.json()
+            resp = with_retry(lambda: self._post(payload))
+            resp.raise_for_status()
+            data = resp.json()
         except httpx.HTTPStatusError as exc:
             detail = exc.response.text[:500]
             raise DeepSeekError(f"DeepSeek HTTP {exc.response.status_code}: {detail}") from exc

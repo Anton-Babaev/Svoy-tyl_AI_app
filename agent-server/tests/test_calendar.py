@@ -89,7 +89,7 @@ def test_upcoming(client, auth_headers):
     assert "Было" not in titles
 
 
-def test_due_reminders(client, auth_headers):
+def test_due_reminders_readonly_and_ack(client, auth_headers):
     past = (_now() - timedelta(minutes=10)).isoformat()
     r = client.post(
         "/calendar",
@@ -104,12 +104,19 @@ def test_due_reminders(client, auth_headers):
     assert r.status_code == 201
     ev_id = r.json()["id"]
 
+    # GET /due — только чтение: возвращает событие, но НЕ помечает уведомлённым
     due = client.get("/calendar/due", headers=auth_headers)
     assert due.status_code == 200
     assert [e["id"] for e in due.json()] == [ev_id]
-    # событие помечено как уведомлённое — повторно не возвращается
     due_again = client.get("/calendar/due", headers=auth_headers)
-    assert due_again.json() == []
+    assert [e["id"] for e in due_again.json()] == [ev_id]
+
+    # Явный ack помечает уведомлённым; повторный ack идемпотентен
+    ack = client.post("/calendar/due/ack", json={"event_ids": [ev_id]}, headers=auth_headers)
+    assert [e["id"] for e in ack.json()] == [ev_id]
+    ack_again = client.post("/calendar/due/ack", json={"event_ids": [ev_id]}, headers=auth_headers)
+    assert ack_again.json() == []
+    assert client.get("/calendar/due", headers=auth_headers).json() == []
 
 
 def test_update_event(client, auth_headers):

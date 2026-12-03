@@ -6,6 +6,7 @@
 
 import hashlib
 import json
+import logging
 import time
 from pathlib import Path
 
@@ -23,6 +24,8 @@ from ..security import decrypt_bytes, encrypt_bytes
 router = APIRouter(prefix="/contacts", tags=["contacts"])
 
 settings = get_settings()
+
+audit_log = logging.getLogger("app.audit")
 
 
 def _backup_dir() -> Path:
@@ -93,6 +96,10 @@ def delete_backup(
     db: Session = Depends(get_db),
 ) -> None:
     record = _get_or_404(db, backup_id)
+    audit_log.info(
+        "contacts.delete_backup backup_id=%s device=%s(%s)",
+        backup_id, device.name, device.id,
+    )
     path = _backup_dir() / record.filename
     if path.exists():
         path.unlink()

@@ -11,6 +11,7 @@ import androidx.work.WorkerParameters
 import ru.svoytil.agent.App
 import ru.svoytil.agent.data.ApiClient
 import ru.svoytil.agent.data.CalendarEventDto
+import ru.svoytil.agent.data.DueAckRequest
 import ru.svoytil.agent.util.formatEventDateTime
 
 /** Опрашивает /calendar/due и показывает локальные уведомления о напоминаниях. */
@@ -24,6 +25,11 @@ class ReminderWorker(
             val due = ApiClient.api.dueReminders()
             for (event in due) {
                 showNotification(event)
+            }
+            // Явно подтверждаем доставку, чтобы не дублировать уведомления
+            // (GET /calendar/due теперь read-only).
+            if (due.isNotEmpty()) {
+                ApiClient.api.ackDueReminders(DueAckRequest(due.map { it.id }))
             }
             Result.success()
         } catch (e: Exception) {

@@ -1,6 +1,7 @@
 """Управление учётными записями соцсетей (токены шифруются Fernet)."""
 
 import json
+import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -12,6 +13,8 @@ from ..schemas import SocialAccountCreate, SocialAccountOut
 from ..security import encrypt_text
 
 router = APIRouter(prefix="/social", tags=["social"])
+
+audit_log = logging.getLogger("app.audit")
 
 
 def _get_or_404(db: Session, account_id: int) -> SocialAccount:
@@ -54,5 +57,9 @@ def delete_account(
     db: Session = Depends(get_db),
 ) -> None:
     account = _get_or_404(db, account_id)
+    audit_log.info(
+        "social.delete_account account_id=%s platform=%s device=%s(%s)",
+        account_id, account.platform, device.name, device.id,
+    )
     db.delete(account)
     db.commit()

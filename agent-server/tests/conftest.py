@@ -30,6 +30,10 @@ os.environ["DEEPSEEK_API_KEY"] = "test-deepseek-key"
 # Явно задаём CORS_ORIGINS, чтобы значение из .env (напр. `CORS_ORIGINS=*`)
 # не ломало парсинг list[str] в pydantic-settings.
 os.environ["CORS_ORIGINS"] = '["*"]'
+# Высокие лимиты, чтобы rate-limit не мешал остальным тестам (сам лимит
+# проверяется отдельно через monkeypatch конкретного лимитера).
+os.environ["REGISTER_RATE_LIMIT"] = "100000"
+os.environ["COMMAND_RATE_LIMIT"] = "100000"
 # Публикация на сайт (коннектор «site») — тестовые значения
 os.environ["SITE_API_URL"] = "https://site.example"
 os.environ["SITE_API_KEY"] = "test-site-key"

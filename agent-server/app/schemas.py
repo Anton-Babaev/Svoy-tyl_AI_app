@@ -73,6 +73,10 @@ class CalendarEventOut(ORMModel):
     updated_at: datetime
 
 
+class CalendarDueAck(BaseModel):
+    event_ids: list[int] = Field(min_length=1)
+
+
 # ---------------------------------------------------------------
 # Бэкап контактов
 # ---------------------------------------------------------------

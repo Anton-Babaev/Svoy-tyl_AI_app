@@ -56,6 +56,10 @@ data class CalendarEventCreateRequest(
     @SerializedName("remind_minutes_before") val remindMinutesBefore: Int? = null,
 )
 
+data class DueAckRequest(
+    @SerializedName("event_ids") val eventIds: List<Long>,
+)
+
 data class SiteEventDto(
     @SerializedName("id") val id: Long,
     @SerializedName("title") val title: String,
@@ -170,6 +174,9 @@ interface AgentApi {
 
     @GET("calendar/due")
     suspend fun dueReminders(): List<CalendarEventDto>
+
+    @POST("calendar/due/ack")
+    suspend fun ackDueReminders(@Body body: DueAckRequest): List<CalendarEventDto>
 
     @POST("calendar")
     suspend fun createEvent(@Body body: CalendarEventCreateRequest): CalendarEventDto

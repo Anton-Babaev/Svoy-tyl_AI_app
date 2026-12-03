@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     FERNET_KEY: str = ""  # base64-ключ Fernet (32 байта)
     REGISTRATION_CODE: str = ""  # код для первичной регистрации устройства
 
+    # Rate limiting (in-memory, на процесс)
+    REGISTER_RATE_LIMIT: int = 10  # попыток регистрации в минуту на IP
+    COMMAND_RATE_LIMIT: int = 30  # команд агента в минуту на устройство
+
     # DeepSeek
     DEEPSEEK_API_KEY: str = ""
     DEEPSEEK_BASE_URL: str = "https://api.deepseek.com"

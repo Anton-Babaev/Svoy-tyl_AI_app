@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import httpx
+import logging
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import and_
 from sqlalchemy.orm import Session
@@ -12,11 +13,13 @@ from ..config import get_settings
 from ..database import get_db
 from ..deps import get_current_device
 from ..models import CalendarEvent, Device, utcnow
-from ..schemas import CalendarEventCreate, CalendarEventOut, CalendarEventUpdate
+from ..schemas import CalendarDueAck, CalendarEventCreate, CalendarEventOut, CalendarEventUpdate
 
 router = APIRouter(prefix="/calendar", tags=["calendar"])
 
 settings = get_settings()
+
+audit_log = logging.getLogger("app.audit")
 
 MOSCOW = ZoneInfo("Europe/Moscow")
 
@@ -68,36 +71,60 @@ def upcoming(
     )
 
 
+def _due_events(db: Session) -> list[CalendarEvent]:
+    """События, чьё время уведомления наступило и которые ещё не отмечены."""
+    now = _now()
+    due: list[CalendarEvent] = []
+    for event in db.query(CalendarEvent).filter(CalendarEvent.notified.is_(False)).all():
+        notify_at = _as_moscow(event.start_at) - timedelta(minutes=event.remind_minutes_before or 0)
+        if notify_at <= now:
+            due.append(event)
+    return due
+
+
 @router.get("/due", response_model=list[CalendarEventOut])
 def due_reminders(
     device: Device = Depends(get_current_device),
     db: Session = Depends(get_db),
 ) -> list[CalendarEvent]:
-    """События, чьё время уведомления наступило и которые ещё не отмечены.
+    """События, чьё время уведомления наступило (только чтение, без побочных эффектов).
 
-    Приложение периодически опрашивает этот эндпоинт и показывает локальные
-    уведомления. При вызове события помечаются как уведомлённые.
+    Отметка «уведомлено» происходит явным вызовом POST /calendar/due/ack.
+    """
+    return _due_events(db)
+
+
+@router.post("/due/ack", response_model=list[CalendarEventOut])
+def ack_due_reminders(
+    payload: CalendarDueAck,
+    device: Device = Depends(get_current_device),
+    db: Session = Depends(get_db),
+) -> list[CalendarEvent]:
+    """Помечает перечисленные due-события уведомлёнными (идемпотентно).
+
+    Ежегодные (birthday) сдвигаются на следующий год, остальные — notified=True.
+    Повторный ack для уже обработанных событий не даёт дубликатов.
     """
     now = _now()
-    candidates = (
+    acked: list[CalendarEvent] = []
+    for event in (
         db.query(CalendarEvent)
-        .filter(CalendarEvent.notified.is_(False))
+        .filter(
+            CalendarEvent.id.in_(payload.event_ids),
+            CalendarEvent.notified.is_(False),
+        )
         .all()
-    )
-    due: list[CalendarEvent] = []
-    for event in candidates:
+    ):
         notify_at = _as_moscow(event.start_at) - timedelta(minutes=event.remind_minutes_before or 0)
         if notify_at <= now:
-            due.append(event)
+            acked.append(event)
             if event.recurring == "yearly":
-                # ежегодное событие (день рождения): сдвигаем на следующий год
                 st = _as_moscow(event.start_at)
                 event.start_at = st.replace(year=st.year + 1)
-                event.notified = False
             else:
                 event.notified = True
     db.commit()
-    return due
+    return acked
 
 
 @router.get("/site")
@@ -159,6 +186,7 @@ def update_event(
     event.updated_at = utcnow()
     db.commit()
     db.refresh(event)
+    audit_log.info("calendar.update event_id=%s device=%s(%s)", event_id, device.name, device.id)
     return event
 
 
@@ -173,3 +201,4 @@ def delete_event(
         raise HTTPException(status_code=404, detail="Событие не найдено")
     db.delete(event)
     db.commit()
+    audit_log.info("calendar.delete event_id=%s device=%s(%s)", event_id, device.name, device.id)

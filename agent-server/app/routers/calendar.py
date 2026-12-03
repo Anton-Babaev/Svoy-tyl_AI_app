@@ -141,7 +141,11 @@ def site_events(
             resp = client.get(url)
             resp.raise_for_status()
             data = resp.json()
-        return data.get("events", [])
+        events = data.get("events", [])
+        if not isinstance(events, list):
+            return []
+        # Ограничиваем объём внешних данных (источник не полностью доверенный)
+        return events[:100]
     except Exception:  # noqa: BLE001
         return []
 

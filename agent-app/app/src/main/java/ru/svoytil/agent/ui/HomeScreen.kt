@@ -1,6 +1,7 @@
 package ru.svoytil.agent.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -26,8 +28,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -35,6 +39,7 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ru.svoytil.agent.R
 import ru.svoytil.agent.data.ApiClient
 import ru.svoytil.agent.data.ContentDraftDto
 import ru.svoytil.agent.data.NewsDto
@@ -93,7 +98,17 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
     ) {
-        // Поиск — первым, сверху
+        // Логотип ассоциации — сверху по центру
+        Image(
+            painter = painterResource(R.drawable.logo),
+            contentDescription = "Логотип",
+            modifier = Modifier
+                .size(96.dp)
+                .align(Alignment.CenterHorizontally)
+                .padding(top = 8.dp),
+        )
+
+        // Поиск — сверху
         SearchScreen()
 
         SectionDivider()

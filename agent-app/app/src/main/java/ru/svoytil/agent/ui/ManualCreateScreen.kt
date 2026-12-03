@@ -160,13 +160,13 @@ fun ManualCreateScreen(type: String, onBack: () -> Unit, onNewsCreated: () -> Un
                             }
                         }
                     }
+                    // Ручной ввод → публикуем сразу (без согласования)
+                    when (type) {
+                        "news" -> ApiClient.api.approveNews(id)
+                        "event", "measure", "employee", "partner" -> ApiClient.api.approveContentDraft(id)
+                    }
                 }
-                if (type == "news") {
-                    // Перенаправляем во вкладку «На согласование»
-                    onNewsCreated()
-                } else {
-                    message = "Создано. Теперь можно согласовать."
-                }
+                message = "Опубликовано на сайт."
             } catch (e: Exception) {
                 message = "Ошибка: ${e.message}"
             } finally {

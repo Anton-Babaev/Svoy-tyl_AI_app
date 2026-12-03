@@ -69,6 +69,14 @@ data class CalendarEventUpdateRequest(
     @SerializedName("importance") val importance: String? = null,
 )
 
+data class SearchResultDto(
+    @SerializedName("type") val type: String,
+    @SerializedName("id") val id: Long,
+    @SerializedName("title") val title: String,
+    @SerializedName("subtitle") val subtitle: String?,
+    @SerializedName("kind") val kind: String?,
+)
+
 data class DueAckRequest(
     @SerializedName("event_ids") val eventIds: List<Long>,
 )
@@ -177,6 +185,9 @@ interface AgentApi {
 
     @GET("calendar/upcoming")
     suspend fun upcoming(@Query("period") period: String = "week"): List<CalendarEventDto>
+
+    @GET("search")
+    suspend fun search(@Query("q") q: String): List<SearchResultDto>
 
     @GET("calendar/site")
     suspend fun siteEvents(): List<SiteEventDto>

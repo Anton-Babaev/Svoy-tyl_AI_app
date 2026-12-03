@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
 from .database import Base, engine
-from .routers import agent, app_meta, auth, calendar, contacts, content, health, news, social
+from .routers import agent, app_meta, auth, calendar, contacts, content, health, news, search, social
 
 
 @asynccontextmanager
@@ -42,6 +42,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(calendar.router)
     app.include_router(contacts.router)
+    app.include_router(search.router)
     app.include_router(news.router)
     app.include_router(content.router)
     app.include_router(social.router)

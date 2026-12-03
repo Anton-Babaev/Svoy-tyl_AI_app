@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 import ru.svoytil.agent.ui.CalendarScreen
 import ru.svoytil.agent.ui.ContentApprovalScreen
 import ru.svoytil.agent.ui.NewsScreen
+import ru.svoytil.agent.ui.SearchScreen
 import ru.svoytil.agent.ui.VoiceScreen
 import ru.svoytil.agent.widget.CalendarWidget
 import ru.svoytil.agent.widget.ListWidget
@@ -107,6 +108,12 @@ class MainActivity : ComponentActivity() {
                                 icon = { Text("🗂️") },
                                 label = { Text("Контент") },
                             )
+                            NavigationBarItem(
+                                selected = tab == 4,
+                                onClick = { tab = 4 },
+                                icon = { Text("🔍") },
+                                label = { Text("Поиск") },
+                            )
                         }
                     },
                 ) { padding ->
@@ -116,6 +123,7 @@ class MainActivity : ComponentActivity() {
                             1 -> CalendarScreen(openEventId = initialEventId)
                             2 -> NewsScreen()
                             3 -> ContentApprovalScreen()
+                            4 -> SearchScreen()
                         }
                     }
                 }

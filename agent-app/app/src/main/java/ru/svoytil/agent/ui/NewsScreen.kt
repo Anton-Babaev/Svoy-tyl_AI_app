@@ -144,7 +144,10 @@ private fun AttentionCard(
                         scope.launch {
                             busy = true
                             try {
-                                withContext(Dispatchers.IO) { ApiClient.api.deleteNews(item.id) }
+                                withContext(Dispatchers.IO) {
+                                    val resp = ApiClient.api.deleteNews(item.id)
+                                    if (!resp.isSuccessful) throw RuntimeException("Ошибка удаления (${resp.code()})")
+                                }
                                 onDeleted()
                             } catch (e: Exception) {
                                 onError(e.message ?: "Ошибка удаления")

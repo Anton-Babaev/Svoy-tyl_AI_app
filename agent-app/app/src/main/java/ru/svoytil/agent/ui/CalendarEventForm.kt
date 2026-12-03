@@ -154,7 +154,10 @@ fun CalendarEventForm(
             busy = true
             message = null
             try {
-                withContext(Dispatchers.IO) { ApiClient.api.deleteEvent(ev.id) }
+                withContext(Dispatchers.IO) {
+                    val resp = ApiClient.api.deleteEvent(ev.id)
+                    if (!resp.isSuccessful) throw RuntimeException("Ошибка удаления (${resp.code()})")
+                }
                 invalidateCalendarWidgetCache()
                 refreshCalendarWidgets(ctx)
                 onSaved()

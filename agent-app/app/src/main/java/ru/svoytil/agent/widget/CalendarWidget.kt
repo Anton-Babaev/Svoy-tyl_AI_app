@@ -59,9 +59,10 @@ private object EventCache {
 }
 
 // Тёмная тема
-private val BG = Color(0xFF1C1B1F)        // фон виджета (он же — линии сетки)
-private val CELL = Color(0xFF3A3742)      // ячейка (светлее фона → видны границы)
-private val SURFACE = Color(0xFF3A3742)
+private val BG = Color(0xFF1C1B1F)        // фон виджета
+private val LINE = Color(0xFF4A4753)      // линии сетки (границы ячеек)
+private val CELL = Color(0xFF2A2733)      // ячейка
+private val SURFACE = Color(0xFF3A3742)   // кнопки шапки
 private val TEXT = Color(0xFFE6E1E5)
 private val MUTED = Color(0xFF938F99)
 private val PRIMARY = Color(0xFF9A82DB)
@@ -143,11 +144,10 @@ class CalendarWidget : GlanceAppWidget() {
         Column(
             modifier = GlanceModifier.fillMaxSize()
                 .background(ColorProvider(BG))
-                .padding(4.dp)
         ) {
             // Шапка
             Row(
-                modifier = GlanceModifier.fillMaxWidth(),
+                modifier = GlanceModifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -187,7 +187,7 @@ class CalendarWidget : GlanceAppWidget() {
             Spacer(GlanceModifier.height(6.dp))
 
             // Дни недели
-            Row(modifier = GlanceModifier.fillMaxWidth()) {
+            Row(modifier = GlanceModifier.fillMaxWidth().padding(horizontal = 6.dp)) {
                 for (d in listOf("П", "В", "С", "Ч", "П", "С", "В")) {
                     Text(
                         d,
@@ -199,15 +199,20 @@ class CalendarWidget : GlanceAppWidget() {
 
             Spacer(GlanceModifier.height(4.dp))
 
-            // Сетка 6x7 — заполняет всю оставшуюся высоту виджета
+            // Сетка — заполняет всю оставшуюся высоту виджета
             val first = month.atDay(1)
             val startOffset = first.dayOfWeek.value - 1
             val daysInMonth = month.lengthOfMonth()
+            val weeks = (startOffset + daysInMonth + 6) / 7
 
-            Column(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
-                for (week in 0 until 6) {
-                    Row(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
-                        for (d in 0 until 7) {
+            for (week in 0 until weeks) {
+                Row(
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .defaultWeight()
+                        .background(ColorProvider(LINE))
+                ) {
+                    for (d in 0 until 7) {
                             val dayNum = week * 7 + d - startOffset + 1
                             val inMonth = dayNum in 1..daysInMonth
                             val key = if (inMonth) {
@@ -270,7 +275,6 @@ class CalendarWidget : GlanceAppWidget() {
                         }
                     }
                 }
-            }
         }
     }
 }

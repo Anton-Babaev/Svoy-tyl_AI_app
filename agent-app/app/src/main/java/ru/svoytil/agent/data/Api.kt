@@ -3,6 +3,7 @@ package ru.svoytil.agent.data
 import com.google.gson.annotations.SerializedName
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
+import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -199,7 +200,7 @@ interface AgentApi {
     suspend fun updateEvent(@Path("id") id: Long, @Body body: CalendarEventUpdateRequest): CalendarEventDto
 
     @DELETE("calendar/{id}")
-    suspend fun deleteEvent(@Path("id") id: Long): Any
+    suspend fun deleteEvent(@Path("id") id: Long): Response<Unit>
 
     @POST("contacts/backup")
     suspend fun backupContacts(@Body body: ContactBackupRequest): Any
@@ -214,7 +215,7 @@ interface AgentApi {
     suspend fun retryNews(@Path("id") id: Long): NewsDto
 
     @DELETE("news/{id}")
-    suspend fun deleteNews(@Path("id") id: Long): Any
+    suspend fun deleteNews(@Path("id") id: Long): Response<Unit>
 
     @POST("news/{id}/approve")
     suspend fun approveNews(@Path("id") id: Long): NewsDto

@@ -3,6 +3,8 @@
 Требуется токен бота (@BotFather) и chat_id канала/чата.
 """
 
+import html
+
 import httpx
 
 from .base import SocialPublisher
@@ -16,7 +18,7 @@ class TelegramPublisher(SocialPublisher):
         self._chat_id = chat_id
 
     def publish(self, title: str, body: str, image_url: str | None = None, photo_bytes: bytes | None = None) -> dict:
-        text = f"<b>{title}</b>\n\n{body}".strip()
+        text = f"<b>{html.escape(title)}</b>\n\n{html.escape(body)}".strip()
         base = f"https://api.telegram.org/bot{self._token}"
 
         with httpx.Client(timeout=30.0) as client:

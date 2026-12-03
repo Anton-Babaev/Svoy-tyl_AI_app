@@ -64,3 +64,24 @@ def test_publish_team_member_draft(session, monkeypatch):
     args, kwargs = mock_client.post.call_args
     assert args[0].endswith("/api/team/")
     assert kwargs["data"]["full_name"] == "Иванов Иван"
+
+
+def test_approve_draft_error_is_generic(client, auth_headers, session, monkeypatch):
+    """Детали ошибки публикации не утекают наружу (только generic-сообщение)."""
+    draft = ContentDraft(
+        content_type="measure",
+        title="Мера",
+        payload={"title": "Мера", "description": "x"},
+        status="pending_approval",
+    )
+    session.add(draft)
+    session.commit()
+
+    def _boom(db, d):
+        raise RuntimeError("secret-internal-detail")
+
+    monkeypatch.setattr("app.services.site_publish.publish_draft", _boom)
+
+    r = client.post(f"/content/{draft.id}/approve", headers=auth_headers)
+    assert r.status_code == 502
+    assert r.json()["detail"] == "Ошибка публикации на сайт"

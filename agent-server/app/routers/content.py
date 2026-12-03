@@ -1,5 +1,6 @@
 """Эндпоинты черновиков контента (согласование + публикация + фото)."""
 
+import logging
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
@@ -16,6 +17,8 @@ from ..services.storage import save_uploaded_image
 router = APIRouter(prefix="/content", tags=["content"])
 
 settings = get_settings()
+
+log = logging.getLogger(__name__)
 
 
 def _get_or_404(db: Session, draft_id: int) -> ContentDraft:
@@ -80,8 +83,10 @@ def approve_draft(
         raise HTTPException(status_code=409, detail="Черновик не ожидает подтверждения")
     try:
         site_publish.publish_draft(db, draft)
-    except Exception as exc:  # noqa: BLE001
-        raise HTTPException(status_code=502, detail=f"Ошибка публикации: {exc}")
+    except Exception:  # noqa: BLE001
+        # Детали ошибки — только в серверный лог, наружу generic-сообщение.
+        log.exception("Публикация черновика не удалась (draft_id=%s)", draft_id)
+        raise HTTPException(status_code=502, detail="Ошибка публикации на сайт")
     return draft
 
 

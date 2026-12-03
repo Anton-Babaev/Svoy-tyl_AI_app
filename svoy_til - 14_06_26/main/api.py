@@ -6,6 +6,7 @@
 Авторизация: заголовок Authorization: Bearer <SITE_API_KEY>.
 """
 
+import hmac
 from datetime import datetime
 
 from django.conf import settings
@@ -20,7 +21,8 @@ from main.models import ContentImage, Event, News, Project, SupportMeasure, Team
 def _authorized(request) -> bool:
     auth = request.headers.get('Authorization', '')
     token = auth.removeprefix('Bearer ').strip()
-    return bool(settings.SITE_API_KEY) and token == settings.SITE_API_KEY
+    # Сравнение с постоянным временем (защита от timing-атаки по SITE_API_KEY)
+    return bool(settings.SITE_API_KEY) and hmac.compare_digest(token, settings.SITE_API_KEY)
 
 
 def _unauthorized() -> JsonResponse:

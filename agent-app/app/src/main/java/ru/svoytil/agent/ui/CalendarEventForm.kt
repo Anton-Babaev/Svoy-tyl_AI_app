@@ -1,5 +1,6 @@
 package ru.svoytil.agent.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -106,7 +107,11 @@ fun CalendarEventForm(
     }
 
     Column(
-        Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState())
     ) {
         Box(Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack) { Text("← Назад") }

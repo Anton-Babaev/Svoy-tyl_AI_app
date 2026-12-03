@@ -244,7 +244,7 @@ class CalendarWidget : GlanceAppWidget() {
                                                         .fillMaxWidth()
                                                         .background(ColorProvider(YELLOW))
                                                         .padding(horizontal = 2.dp, vertical = 1.dp),
-                                                    style = TextStyle(fontSize = 11.sp, color = ColorProvider(WHITE), textAlign = TextAlign.Start),
+                                                    style = TextStyle(fontSize = 11.sp, color = ColorProvider(ON_PRIMARY), textAlign = TextAlign.Start),
                                                     maxLines = 1,
                                                 )
                                             } else {

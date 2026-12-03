@@ -153,10 +153,10 @@
                                     </div>
                                     <h2 class="measure-title">{{ measure.title }}</h2>
                                     <div class="measure-excerpt">
-                                        {{ measure.description|truncatewords:40|safe }}
+                                        {{ measure.description|truncatewords:40 }}
                                     </div>
                                     {% if measure.document %}
-                                        <a href="{{ measure.document.url }}" class="btn-download" target="_blank" onclick="event.stopPropagation()">
+                                        <a href="{{ measure.document.url }}" class="btn-download" target="_blank" rel="noopener">
                                             <i class="bi bi-download"></i> Скачать документ
                                         </a>
                                     {% endif %}
@@ -173,10 +173,10 @@
                                     </div>
                                     <h2 class="measure-title">{{ measure.title }}</h2>
                                     <div class="measure-excerpt">
-                                        {{ measure.description|truncatewords:40|safe }}
+                                        {{ measure.description|truncatewords:40 }}
                                     </div>
                                     {% if measure.document %}
-                                        <a href="{{ measure.document.url }}" class="btn-download" target="_blank" onclick="event.stopPropagation()">
+                                        <a href="{{ measure.document.url }}" class="btn-download" target="_blank" rel="noopener">
                                             <i class="bi bi-download"></i> Скачать документ
                                         </a>
                                     {% endif %}

@@ -5,6 +5,33 @@ from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
 import re
 import bleach
+from urllib.parse import urlparse
+
+
+ALLOWED_IFRAME_ATTRS = {
+    "iframe": ["src", "width", "height", "allowfullscreen", "frameborder", "allow", "title"],
+}
+
+
+def _sanitize_rutube_iframe(html):
+    """Санитизирует iframe Rutube: оставляет только iframe, чей src указывает на rutube.ru."""
+    if not html:
+        return None
+    clean_html = bleach.clean(
+        html, tags=["iframe"], attributes=ALLOWED_IFRAME_ATTRS, strip=True
+    )
+    if "<iframe" not in clean_html:
+        return None
+    src_match = re.search(r'src=["\'](https?://[^"\']+)["\']', clean_html)
+    if not src_match:
+        return None
+    src = src_match.group(1)
+    host = (urlparse(src).hostname or "").lower()
+    if host != "rutube.ru" and not host.endswith(".rutube.ru"):
+        return None
+    if src.startswith("http://"):
+        clean_html = clean_html.replace(src, "https://" + src[len("http://"):])
+    return clean_html
 
 
 class News(models.Model):
@@ -59,39 +86,8 @@ class News(models.Model):
         return None
     
     def get_safe_rutube_iframe(self):
-        """Безопасное получение iframe Rutube с санитизацией HTML"""
-        if not self.rutube_iframe:
-            return None
-        
-        # Разрешаем только iframe с ограниченными атрибутами
-        allowed_tags = ['iframe']
-        allowed_attrs = {
-            'iframe': ['src', 'width', 'height', 'allowfullscreen', 'frameborder', 'allow', 'title']
-        }
-        
-        # Санитизируем HTML
-        clean_html = bleach.clean(
-            self.rutube_iframe,
-            tags=allowed_tags,
-            attributes=allowed_attrs,
-            strip=True
-        )
-        
-        # Дополнительная проверка: src должен содержать rutube.ru
-        if '<iframe' in clean_html:
-            import re as re_module
-            src_match = re_module.search(r'src=["\'](https?://[^"\']+)["\']', clean_html)
-            if src_match:
-                src = src_match.group(1)
-                # Разрешаем только rutube.ru
-                if 'rutube.ru' not in src:
-                    return None
-                # Убеждаемся, что src начинается с https
-                if src.startswith('http://'):
-                    clean_html = clean_html.replace(src, src.replace('http://', 'https://'))
-                return clean_html
-        
-        return None
+        """Безопасное получение iframe Rutube с санитизацией HTML."""
+        return _sanitize_rutube_iframe(self.rutube_iframe)
 
     @property
     def has_media(self):
@@ -290,39 +286,8 @@ class Event(models.Model):
         return self.max_participants - self.current_participants
     
     def get_safe_rutube_iframe(self):
-        """Безопасное получение iframe Rutube с санитизацией HTML"""
-        if not self.rutube_iframe:
-            return None
-        
-        # Разрешаем только iframe с ограниченными атрибутами
-        allowed_tags = ['iframe']
-        allowed_attrs = {
-            'iframe': ['src', 'width', 'height', 'allowfullscreen', 'frameborder', 'allow', 'title']
-        }
-        
-        # Санитизируем HTML
-        clean_html = bleach.clean(
-            self.rutube_iframe,
-            tags=allowed_tags,
-            attributes=allowed_attrs,
-            strip=True
-        )
-        
-        # Дополнительная проверка: src должен содержать rutube.ru
-        if '<iframe' in clean_html:
-            import re as re_module
-            src_match = re_module.search(r'src=["\'](https?://[^"\']+)["\']', clean_html)
-            if src_match:
-                src = src_match.group(1)
-                # Разрешаем только rutube.ru
-                if 'rutube.ru' not in src:
-                    return None
-                # Убеждаемся, что src начинается с https
-                if src.startswith('http://'):
-                    clean_html = clean_html.replace(src, src.replace('http://', 'https://'))
-                return clean_html
-        
-        return None
+        """Безопасное получение iframe Rutube с санитизацией HTML."""
+        return _sanitize_rutube_iframe(self.rutube_iframe)
 
 
 class EventRegistration(models.Model):

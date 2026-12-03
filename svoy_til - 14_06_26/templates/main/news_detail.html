@@ -195,7 +195,7 @@
             
             <!-- ТЕКСТ НОВОСТИ -->
             <div class="news-content">
-                {{ news.content|safe|linebreaks }}
+                {{ news.content|linebreaks }}
             </div>
             
             <!-- ФОТОГАЛЕРЕЯ В ТЕКСТЕ -->
@@ -205,7 +205,7 @@
                 <div class="row">
                     {% for img in news.content_images.all %}
                         <div class="col-md-6 gallery-item">
-                            <img src="{{ img.image.url }}" alt="{{ img.caption|default:'Изображение' }}" class="img-fluid rounded shadow-sm" onclick="window.open(this.src)">
+                            <a href="{{ img.image.url }}" target="_blank" rel="noopener"><img src="{{ img.image.url }}" alt="{{ img.caption|default:'Изображение' }}" class="img-fluid rounded shadow-sm"></a>
                             {% if img.caption %}
                                 <p class="text-muted small mt-2 text-center">{{ img.caption }}</p>
                             {% endif %}

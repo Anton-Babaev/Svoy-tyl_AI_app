@@ -217,7 +217,7 @@ AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]  # Блокировка �
 # Content Security Policy
 CSP_DEFAULT_SRC = ("'none'",)  # По умолчанию ничего не разрешаем
 CSP_STYLE_SRC = ("'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdn.jsdelivr.net')  # CSS
-CSP_SCRIPT_SRC = ("'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net')  # JavaScript
+CSP_SCRIPT_SRC = ("'self'", 'https://cdn.jsdelivr.net')  # JavaScript (inline — только по nonce)
 CSP_FONT_SRC = ("'self'", 'https://fonts.gstatic.com')  # Шрифты
 CSP_IMG_SRC = ("'self'", 'data:', 'https:')  # Изображения (data: для base64, https: для внешних)
 CSP_CONNECT_SRC = ("'self'",)  # AJAX/Fetch запросы

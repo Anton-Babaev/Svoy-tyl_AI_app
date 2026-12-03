@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -49,6 +50,8 @@ import ru.svoytil.agent.data.ContentDraftDto
 import ru.svoytil.agent.data.ContentDraftUpdateRequest
 import ru.svoytil.agent.data.NewsDto
 import ru.svoytil.agent.data.TokenStore
+
+private val LogoBlue = Color(0xFF2574A6)
 
 /** Главная страница-дашборд + проваливание в разделы. */
 @Composable
@@ -105,14 +108,16 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
             .verticalScroll(rememberScrollState())
     ) {
         // Логотип ассоциации — сверху по центру
-        Image(
-            painter = painterResource(R.drawable.logo),
-            contentDescription = "Логотип",
-            modifier = Modifier
-                .size(384.dp)
-                .align(Alignment.CenterHorizontally)
-                .padding(top = 8.dp),
-        )
+        Box(
+            Modifier.fillMaxWidth().padding(top = 4.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.logo),
+                contentDescription = "Логотип",
+                modifier = Modifier.size(256.dp),
+            )
+        }
 
         // Поиск — сверху
         SearchScreen()
@@ -121,7 +126,11 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
 
         // На согласовании (кнопка со счётчиком)
         Column(Modifier.padding(horizontal = 16.dp)) {
-            Button(onClick = { onOpenSection("approval") }, modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = { onOpenSection("approval") },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = LogoBlue),
+            ) {
                 Text(if (pendingCount > 0) "На согласовании ($pendingCount)" else "На согласовании")
             }
         }
@@ -146,7 +155,11 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
 
         // Календарь (кнопка)
         Column(Modifier.padding(horizontal = 16.dp)) {
-            Button(onClick = { onOpenSection("calendar") }, modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = { onOpenSection("calendar") },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = LogoBlue),
+            ) {
                 Text("Календарь")
             }
         }
@@ -155,7 +168,11 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
 
         // Контакты (кнопка)
         Column(Modifier.padding(horizontal = 16.dp)) {
-            Button(onClick = { onOpenSection("contacts") }, modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = { onOpenSection("contacts") },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = LogoBlue),
+            ) {
                 Text("Контакты")
             }
         }

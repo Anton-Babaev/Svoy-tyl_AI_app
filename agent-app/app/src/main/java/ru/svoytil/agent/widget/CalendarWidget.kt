@@ -13,11 +13,11 @@ import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -69,10 +69,13 @@ class NavCallback : ActionCallback {
         val delta = parameters[DeltaKey] ?: 0
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.edit().putInt(OFFSET, prefs.getInt(OFFSET, 0) + delta).commit()
-        // Обновляем в отдельном диспетчере — иначе update из action-колбэка
-        // в Glance 1.1.x может не перерисовать виджет.
-        withContext(Dispatchers.Default) {
-            CalendarWidget().updateAll(context)
+        // Glance: обновление виджета должно выполняться на главном потоке,
+        // а инстансы перебираем явно через GlanceAppWidgetManager.
+        withContext(Dispatchers.Main) {
+            val manager = GlanceAppWidgetManager(context)
+            manager.getGlanceIds(CalendarWidget::class.java).forEach { id ->
+                CalendarWidget().update(context, id)
+            }
         }
     }
 }

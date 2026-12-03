@@ -15,7 +15,8 @@ from pydantic import BaseModel, Field, field_validator
 TITLE_MAX = 255
 TEXT_MAX = 20_000
 
-TARGETS = ["site", "vk", "telegram", "rutube", "dzen", "ok"]
+# Telegram временно исключён (заблокирован в РФ, учётка не настроена)
+TARGETS = ["site", "vk", "rutube", "dzen", "ok"]
 
 
 class _Base(BaseModel):

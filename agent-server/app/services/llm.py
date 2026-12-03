@@ -110,7 +110,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "link": {"type": "string", "description": "Ссылка (опционально)"},
                     "targets": {
                         "type": "array",
-                        "items": {"type": "string", "enum": ["site", "vk", "telegram", "rutube", "dzen", "ok"]},
+                        "items": {"type": "string", "enum": ["site", "vk", "rutube", "dzen", "ok"]},
                         "description": "Куда публиковать. По умолчанию ['site'].",
                     },
                 },

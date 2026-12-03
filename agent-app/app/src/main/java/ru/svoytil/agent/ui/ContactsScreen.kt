@@ -262,11 +262,6 @@ private fun ImportScreen(onBack: () -> Unit, onDone: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
         Box(Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack) { Text("← Назад") }
-            Text(
-                "Выберите контакты",
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.align(Alignment.Center),
-            )
         }
         Spacer(Modifier.height(8.dp))
 

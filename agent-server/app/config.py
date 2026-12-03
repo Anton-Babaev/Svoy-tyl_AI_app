@@ -49,8 +49,8 @@ class Settings(BaseSettings):
 
     # Автообновление приложения
     PUBLIC_BASE_URL: str = "https://agent.svoy-til.ru"
-    LATEST_APP_VERSION_CODE: int = 52
-    LATEST_APP_VERSION_NAME: str = "0.12.38"
+    LATEST_APP_VERSION_CODE: int = 53
+    LATEST_APP_VERSION_NAME: str = "0.12.39"
     APK_DIR: str = "./uploads/apk"
 
     # Публикация новостей на сайт «Свой тыл» (Фаза 3)

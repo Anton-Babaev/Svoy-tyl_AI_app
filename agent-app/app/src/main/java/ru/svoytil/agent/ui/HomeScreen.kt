@@ -236,11 +236,6 @@ private fun ApprovalSection(onBack: () -> Unit) {
     ) {
         Box(Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack) { Text("← Назад") }
-            Text(
-                "На согласовании",
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.align(Alignment.Center),
-            )
         }
         Spacer(Modifier.height(8.dp))
 
@@ -282,6 +277,7 @@ private fun ApprovalSection(onBack: () -> Unit) {
             if (partners.isEmpty()) EmptyHint() else partners.forEach { d ->
                 ContentSummaryCard(d) { selectedDraft = d }
             }
+            Spacer(Modifier.height(72.dp))
         }
     }
 

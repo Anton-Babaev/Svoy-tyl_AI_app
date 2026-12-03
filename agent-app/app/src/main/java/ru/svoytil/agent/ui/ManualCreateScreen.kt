@@ -1,8 +1,11 @@
 package ru.svoytil.agent.ui
 
+import android.content.Intent
 import android.net.Uri
+import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +40,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import ru.svoytil.agent.data.AgentCommandRequest
 import ru.svoytil.agent.data.ApiClient
 import ru.svoytil.agent.data.ContentDraftCreateRequest
 import ru.svoytil.agent.data.NewsCreateRequest
@@ -84,6 +88,36 @@ fun ManualCreateScreen(type: String, onBack: () -> Unit, onNewsCreated: () -> Un
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+
+    var aiInput by remember { mutableStateOf("") }
+    var aiBusy by remember { mutableStateOf(false) }
+
+    val speechLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val results = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            if (!results.isNullOrEmpty()) {
+                aiInput = (aiInput + " " + results[0]).trim()
+            }
+        }
+    }
+
+    fun generateWithAi() {
+        val prompt = "Создай ${typeTitle(type)}: ${aiInput.trim()}"
+        scope.launch {
+            aiBusy = true
+            message = null
+            try {
+                withContext(Dispatchers.IO) { ApiClient.api.command(AgentCommandRequest(prompt)) }
+                message = "ИИ создал черновик — отправлен на согласование."
+            } catch (e: Exception) {
+                message = "Ошибка: ${e.message}"
+            } finally {
+                aiBusy = false
+            }
+        }
+    }
 
     fun submit() {
         scope.launch {
@@ -187,6 +221,41 @@ fun ManualCreateScreen(type: String, onBack: () -> Unit, onNewsCreated: () -> Un
             )
         }
         Spacer(Modifier.height(12.dp))
+
+        // ИИ-помощник: опишите своими словами
+        Text("ИИ-помощник", style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(6.dp))
+        OutlinedTextField(
+            value = aiInput,
+            onValueChange = { aiInput = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Опишите своими словами, что сделать") },
+            minLines = 2,
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, java.util.Locale.getDefault().language)
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "Слушаю…")
+                        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L)
+                    }
+                    speechLauncher.launch(intent)
+                },
+                enabled = !aiBusy,
+            ) { Text("🎤") }
+            Button(
+                onClick = { generateWithAi() },
+                enabled = !aiBusy && aiInput.isNotBlank(),
+            ) {
+                if (aiBusy) CircularProgressIndicator(Modifier.height(18.dp)) else Text("Сгенерировать")
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Text("Или заполните вручную:", style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(8.dp))
 
         when (type) {
             "news" -> {

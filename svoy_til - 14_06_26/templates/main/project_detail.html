@@ -170,7 +170,7 @@
     </div>
 </div>
 
-<script{% if request.csp_nonce %} nonce="{{ request.csp_nonce }}"{% endif %}>
+<script nonce="{{ request.csp_nonce }}">
     document.querySelectorAll('.other-project-card').forEach(card => {
         card.addEventListener('click', function() {
             window.location.href = this.dataset.url;

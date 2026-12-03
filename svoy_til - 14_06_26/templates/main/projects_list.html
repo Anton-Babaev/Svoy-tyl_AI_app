@@ -199,7 +199,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script{% if request.csp_nonce %} nonce="{{ request.csp_nonce }}"{% endif %}>
+<script nonce="{{ request.csp_nonce }}">
     document.querySelectorAll('.card[data-url]').forEach(card => {
         card.addEventListener('click', function() {
             window.location.href = this.dataset.url;

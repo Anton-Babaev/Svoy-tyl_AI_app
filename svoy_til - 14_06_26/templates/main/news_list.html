@@ -226,7 +226,7 @@
     </div>
 </div>
 
-<script{% if request.csp_nonce %} nonce="{{ request.csp_nonce }}"{% endif %}>
+<script nonce="{{ request.csp_nonce }}">
     // Делаем карточки кликабельными
     document.querySelectorAll('.news-card').forEach(card => {
         card.addEventListener('click', function(e) {

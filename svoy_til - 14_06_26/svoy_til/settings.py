@@ -6,6 +6,7 @@ import os
 import logging
 from pathlib import Path
 from dotenv import load_dotenv
+from csp.constants import NONCE
 
 # Загружаем .env файл (если есть)
 env_path = Path(__file__).resolve().parent / '.env'
@@ -214,26 +215,25 @@ AXES_RESET_ON_SUCCESS = True  # Сброс счетчика при успешн�
 AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]  # Блокировка по комбинации пользователь+IP
 # AXES_ONLY_USER_FAILURES удалён — в axes 8.x по умолчанию False
 
-# Content Security Policy
-CSP_DEFAULT_SRC = ("'none'",)  # По умолчанию ничего не разрешаем
-CSP_STYLE_SRC = ("'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdn.jsdelivr.net')  # CSS
-CSP_SCRIPT_SRC = ("'self'", 'https://cdn.jsdelivr.net')  # JavaScript (inline — только по nonce)
-CSP_FONT_SRC = ("'self'", 'https://fonts.gstatic.com')  # Шрифты
-CSP_IMG_SRC = ("'self'", 'data:', 'https:')  # Изображения (data: для base64, https: для внешних)
-CSP_CONNECT_SRC = ("'self'",)  # AJAX/Fetch запросы
-CSP_FRAME_SRC = (  # Разрешаем iframe только для видео
-    "'self'",
-    'https://vk.com',
-    'https://rutube.ru',
-)
-CSP_MEDIA_SRC = ("'self'",)  # Медиафайлы
-CSP_OBJECT_SRC = ("'none'",)  # Запрещаем плагины (Flash, Java)
-CSP_BASE_URI = ("'self'",)  # Базовый URI только свой
-CSP_FORM_ACTION = ("'self'",)  # Формы только на свой сайт
-CSP_FRAME_ANCESTORS = ("'none'",)  # Запрещаем встраивание в iframe на других сайтах
-CSP_WORKER_SRC = ("'none'",)  # Запрещаем Web Workers
-CSP_MANIFEST_SRC = ("'self'",)  # Манифест PWA
-CSP_INCLUDE_NONCE_IN = ['script-src']  # Добавляем nonce для inline-скриптов
+# Content Security Policy (django-csp 4.x: настройки через CONTENT_SECURITY_POLICY)
+CONTENT_SECURITY_POLICY = {
+    "DIRECTIVES": {
+        "default-src": ("'none'",),  # По умолчанию ничего не разрешаем
+        "style-src": ("'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://cdn.jsdelivr.net'),
+        "script-src": ("'self'", 'https://cdn.jsdelivr.net', NONCE),  # inline — только по nonce
+        "font-src": ("'self'", 'https://fonts.gstatic.com'),
+        "img-src": ("'self'", 'data:', 'https:'),
+        "connect-src": ("'self'",),
+        "frame-src": ("'self'", 'https://vk.com', 'https://rutube.ru'),
+        "media-src": ("'self'",),
+        "object-src": ("'none'",),
+        "base-uri": ("'self'",),
+        "form-action": ("'self'",),
+        "frame-ancestors": ("'none'",),
+        "worker-src": ("'none'",),
+        "manifest-src": ("'self'",),
+    },
+}
 
 # Logging configuration
 LOGGING = {

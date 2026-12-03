@@ -441,7 +441,7 @@
         {% block extra_js %}
         {% endblock %}
     
-                <script{% if request.csp_nonce %} nonce="{{ request.csp_nonce }}"{% endif %}>
+                <script nonce="{{ request.csp_nonce }}">
             document.addEventListener('DOMContentLoaded', function() {
                 // Инициализация Bootstrap тултипов и поповеров
                 var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))

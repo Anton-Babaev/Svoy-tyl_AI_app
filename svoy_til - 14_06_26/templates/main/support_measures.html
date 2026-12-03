@@ -232,7 +232,7 @@
     {% endif %}
 </div>
 
-<script{% if request.csp_nonce %} nonce="{{ request.csp_nonce }}"{% endif %}>
+<script nonce="{{ request.csp_nonce }}">
     document.querySelectorAll('.measure-card').forEach(card => {
         card.addEventListener('click', function(e) {
             if (e.target.closest('.btn-download')) {

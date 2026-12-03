@@ -2,6 +2,7 @@ package ru.svoytil.agent.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -164,6 +168,8 @@ private fun ApprovalSection(onBack: () -> Unit) {
     var drafts by remember { mutableStateOf<List<ContentDraftDto>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
     var loaded by remember { mutableStateOf(false) }
+    var selectedNews by remember { mutableStateOf<NewsDto?>(null) }
+    var selectedDraft by remember { mutableStateOf<ContentDraftDto?>(null) }
     val scope = rememberCoroutineScope()
 
     fun reload() {
@@ -209,27 +215,71 @@ private fun ApprovalSection(onBack: () -> Unit) {
 
             SubHeader("Новость")
             if (news.isEmpty()) EmptyHint() else news.forEach { n ->
-                NewsCard(n, onChanged = { reload() }, onError = { error = it })
+                NewsSummaryCard(n) { selectedNews = n }
             }
 
             SubHeader("Мероприятие")
             if (events.isEmpty()) EmptyHint() else events.forEach { d ->
-                ContentDraftCard(d, onChanged = { reload() }, onError = { error = it })
+                ContentSummaryCard(d) { selectedDraft = d }
             }
 
             SubHeader("Мера поддержки")
             if (measures.isEmpty()) EmptyHint() else measures.forEach { d ->
-                ContentDraftCard(d, onChanged = { reload() }, onError = { error = it })
+                ContentSummaryCard(d) { selectedDraft = d }
             }
 
             SubHeader("Сотрудник")
             if (employees.isEmpty()) EmptyHint() else employees.forEach { d ->
-                ContentDraftCard(d, onChanged = { reload() }, onError = { error = it })
+                ContentSummaryCard(d) { selectedDraft = d }
             }
 
             SubHeader("Ключевой партнёр")
             if (partners.isEmpty()) EmptyHint() else partners.forEach { d ->
-                ContentDraftCard(d, onChanged = { reload() }, onError = { error = it })
+                ContentSummaryCard(d) { selectedDraft = d }
+            }
+        }
+    }
+
+    if (selectedNews != null) {
+        Dialog(
+            onDismissRequest = { selectedNews = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp)
+            ) {
+                TextButton(onClick = { selectedNews = null }) { Text("← Назад") }
+                NewsCard(
+                    selectedNews!!,
+                    onChanged = { reload(); selectedNews = null },
+                    onError = { error = it },
+                )
+            }
+        }
+    }
+
+    if (selectedDraft != null) {
+        Dialog(
+            onDismissRequest = { selectedDraft = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp)
+            ) {
+                TextButton(onClick = { selectedDraft = null }) { Text("← Назад") }
+                ContentDraftCard(
+                    selectedDraft!!,
+                    onChanged = { reload(); selectedDraft = null },
+                    onError = { error = it },
+                )
             }
         }
     }
@@ -245,4 +295,46 @@ private fun SubHeader(text: String) {
 @Composable
 private fun EmptyHint() {
     Text("Нет", color = MaterialTheme.colorScheme.outline, style = MaterialTheme.typography.bodySmall)
+}
+
+@Composable
+private fun NewsSummaryCard(item: NewsDto, onClick: () -> Unit) {
+    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable(onClick = onClick)) {
+        Column(Modifier.padding(12.dp)) {
+            Text("📰 ${item.title}", style = MaterialTheme.typography.titleSmall)
+            Text("Новость", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+        }
+    }
+}
+
+private fun contentTypeLabel(d: ContentDraftDto): String {
+    return when (d.contentType) {
+        "event" -> "Мероприятие"
+        "measure" -> "Мера поддержки"
+        "team" -> if ((d.payload?.get("member_type") as? String) == "partner") "Ключевой партнёр" else "Сотрудник"
+        "project" -> "Проект"
+        else -> "Контент"
+    }
+}
+
+private fun draftSummary(payload: Map<String, Any?>?): String {
+    if (payload == null) return ""
+    val parts = mutableListOf<String>()
+    (payload["description"] as? String)?.takeIf { it.isNotBlank() }?.let { parts.add(it.take(90)) }
+    (payload["position"] as? String)?.takeIf { it.isNotBlank() }?.let { parts.add("Должность: $it") }
+    (payload["start_date"] as? String)?.takeIf { it.isNotBlank() }?.let { parts.add(it.take(16).replace('T', ' ')) }
+    return parts.joinToString(" · ")
+}
+
+@Composable
+private fun ContentSummaryCard(draft: ContentDraftDto, onClick: () -> Unit) {
+    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable(onClick = onClick)) {
+        Column(Modifier.padding(12.dp)) {
+            Text("${contentTypeLabel(draft)}: ${draft.title}", style = MaterialTheme.typography.titleSmall)
+            val s = draftSummary(draft.payload)
+            if (s.isNotBlank()) {
+                Text(s, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+            }
+        }
+    }
 }

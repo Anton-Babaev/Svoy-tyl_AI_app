@@ -275,8 +275,9 @@ private fun ApprovalSection(onBack: () -> Unit) {
             Column(
                 Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Color(0xFF1C1B1F))
                     .navigationBarsPadding()
+                    .background(Color(0xFFE1ECED))
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp)
             ) {
@@ -299,8 +300,9 @@ private fun ApprovalSection(onBack: () -> Unit) {
             Column(
                 Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(Color(0xFF1C1B1F))
                     .navigationBarsPadding()
+                    .background(Color(0xFFE1ECED))
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp)
             ) {

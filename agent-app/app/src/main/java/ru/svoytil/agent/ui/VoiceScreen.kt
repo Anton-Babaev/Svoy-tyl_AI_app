@@ -147,6 +147,9 @@ private fun CommandPanel(seed: String = "", onManualCreate: (String) -> Unit) {
                         putExtra(RecognizerIntent.EXTRA_PROMPT, "Слушаю…")
                         // пауза перед автозавершением записи (3 сек)
                         putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L)
+                        // Предпочтительно офлайн-распознавание (на устройстве),
+                        // чтобы аудио не уходило в облако без необходимости.
+                        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                     }
                     speechLauncher.launch(intent)
                 },

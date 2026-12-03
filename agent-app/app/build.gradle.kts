@@ -71,4 +71,7 @@ dependencies {
 
     // Загрузка изображений
     implementation("io.coil-kt:coil-compose:2.6.0")
+
+    // Безопасность (шифрованное хранение токена устройства)
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
 }

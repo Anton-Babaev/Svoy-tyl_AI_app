@@ -54,6 +54,20 @@ def pending_news(
     )
 
 
+@router.get("/attention", response_model=list[NewsOut])
+def attention_news(
+    device: Device = Depends(get_current_device),
+    db: Session = Depends(get_db),
+) -> list[NewsPost]:
+    """Новости, требующие внимания: частично опубликованы или публикация провалилась."""
+    return (
+        db.query(NewsPost)
+        .filter(NewsPost.status.in_(["partial", "failed"]))
+        .order_by(NewsPost.created_at.desc())
+        .all()
+    )
+
+
 @router.get("/{news_id}", response_model=NewsOut)
 def get_news(
     news_id: int,

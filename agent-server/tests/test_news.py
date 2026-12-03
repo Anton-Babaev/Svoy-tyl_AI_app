@@ -113,6 +113,20 @@ def test_upload_accepts_valid_png(client, auth_headers, session):
     assert r.json()["file_path"].endswith(".png")
 
 
+def test_attention_news(client, auth_headers, session):
+    """/news/attention возвращает только partial/failed, без pending."""
+    from app.services.news import create_news_post
+
+    create_news_post(session, title="Провал", body="x", targets=["site"], status="failed")
+    create_news_post(session, title="Частично", body="x", targets=["site"], status="partial")
+    create_news_post(session, title="Ждёт", body="x", targets=["site"], status="pending_approval")
+
+    r = client.get("/news/attention", headers=auth_headers)
+    assert r.status_code == 200
+    titles = {n["title"] for n in r.json()}
+    assert titles == {"Провал", "Частично"}
+
+
 def test_upload_rejects_oversize(client, auth_headers, session, monkeypatch):
     """Файл больше лимита отклоняется (413) ещё до разбора содержимого."""
     from app.services import storage

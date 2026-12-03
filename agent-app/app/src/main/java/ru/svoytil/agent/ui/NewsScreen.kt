@@ -60,6 +60,7 @@ private fun imageUrl(filePath: String): String {
 @Composable
 fun NewsScreen() {
     var news by remember { mutableStateOf<List<NewsDto>?>(null) }
+    var attention by remember { mutableStateOf<List<NewsDto>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -67,6 +68,7 @@ fun NewsScreen() {
         scope.launch {
             try {
                 news = withContext(Dispatchers.IO) { ApiClient.api.pendingNews() }
+                attention = withContext(Dispatchers.IO) { ApiClient.api.attentionNews() }
             } catch (e: Exception) {
                 error = e.message
             }
@@ -87,6 +89,55 @@ fun NewsScreen() {
                     NewsCard(item, onChanged = { reload() }, onError = { error = it })
                 }
             }
+        }
+
+        // Новости с частичной/неудавшейся публикацией — можно повторить
+        if (!attention.isNullOrEmpty()) {
+            Spacer(Modifier.height(16.dp))
+            Text("Требуют внимания", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
+            attention!!.forEach { item ->
+                AttentionCard(item, onRetried = { reload() }, onError = { error = it })
+            }
+        }
+    }
+}
+
+/** Карточка новости со статусом partial/failed + кнопка повторной публикации. */
+@Composable
+private fun AttentionCard(
+    item: NewsDto,
+    onRetried: () -> Unit,
+    onError: (String) -> Unit,
+) {
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    Card(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Column(Modifier.padding(12.dp)) {
+            Text(item.title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                if (item.status == "partial") "Частично опубликовано" else "Публикация не удалась",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+            Spacer(Modifier.height(8.dp))
+            Button(
+                enabled = !busy,
+                onClick = {
+                    scope.launch {
+                        busy = true
+                        try {
+                            withContext(Dispatchers.IO) { ApiClient.api.retryNews(item.id) }
+                            onRetried()
+                        } catch (e: Exception) {
+                            onError(e.message ?: "Ошибка повторной публикации")
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+            ) { Text("Повторить публикацию") }
         }
     }
 }

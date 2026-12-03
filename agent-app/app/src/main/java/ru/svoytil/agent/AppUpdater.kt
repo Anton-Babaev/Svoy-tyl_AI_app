@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.Request
 import ru.svoytil.agent.data.ApiClient
 import java.io.File
+import java.security.MessageDigest
 
 /** Проверка и установка обновлений APK с сервера. */
 object AppUpdater {
@@ -22,7 +23,7 @@ object AppUpdater {
         }
     }
 
-    /** Скачивает APK с сервера и запускает установку. */
+    /** Скачивает APK с сервера, проверяет целостность (SHA-256) и запускает установку. */
     suspend fun downloadAndInstall(context: Context) {
         val latest = withContext(Dispatchers.IO) { ApiClient.api.latestVersion() }
         val url = latest.apkUrl ?: return
@@ -36,8 +37,32 @@ object AppUpdater {
                     file.outputStream().use { output -> input.copyTo(output) }
                 }
             }
+
+            // Проверка целостности: SHA-256 скачанного файла должен совпасть
+            // с контрольной суммой, отданной сервером (защита от подмены/порчи).
+            val expected = latest.apkSha256
+            if (!expected.isNullOrBlank()) {
+                val actual = sha256(file)
+                if (!actual.equals(expected, ignoreCase = true)) {
+                    file.delete()
+                    throw RuntimeException("APK не прошёл проверку целостности (SHA-256)")
+                }
+            }
         }
         installApk(context, file)
+    }
+
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(8192)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     private fun installApk(context: Context, file: File) {

@@ -144,6 +144,7 @@ data class AppVersionDto(
     @SerializedName("version_code") val versionCode: Int,
     @SerializedName("version_name") val versionName: String?,
     @SerializedName("apk_url") val apkUrl: String?,
+    @SerializedName("apk_sha256") val apkSha256: String?,
 )
 
 // ---------------------------------------------------------------------------
@@ -186,6 +187,12 @@ interface AgentApi {
 
     @GET("news/pending")
     suspend fun pendingNews(): List<NewsDto>
+
+    @GET("news/attention")
+    suspend fun attentionNews(): List<NewsDto>
+
+    @POST("news/{id}/retry")
+    suspend fun retryNews(@Path("id") id: Long): NewsDto
 
     @POST("news/{id}/approve")
     suspend fun approveNews(@Path("id") id: Long): NewsDto

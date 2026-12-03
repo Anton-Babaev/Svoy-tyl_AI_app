@@ -1,5 +1,6 @@
 package ru.svoytil.agent.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,10 @@ fun HomeScreen(tokenStore: TokenStore, openEventId: Long = -1L) {
     if (!registered) {
         RegistrationForm(tokenStore = tokenStore, onRegistered = { registered = true })
         return
+    }
+
+    BackHandler(enabled = section != null || manualType != null) {
+        if (manualType != null) manualType = null else section = null
     }
 
     if (manualType != null) {

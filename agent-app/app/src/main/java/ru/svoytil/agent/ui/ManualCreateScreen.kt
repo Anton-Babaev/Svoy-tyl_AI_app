@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -109,8 +110,12 @@ fun ManualCreateScreen(type: String, onBack: () -> Unit, onNewsCreated: () -> Un
             aiBusy = true
             message = null
             try {
-                withContext(Dispatchers.IO) { ApiClient.api.command(AgentCommandRequest(prompt)) }
-                onGenerated()
+                val resp = withContext(Dispatchers.IO) { ApiClient.api.command(AgentCommandRequest(prompt)) }
+                if (resp.status == "failed") {
+                    message = resp.reply ?: "Не удалось сгенерировать"
+                } else {
+                    onGenerated()
+                }
             } catch (e: Exception) {
                 message = "Ошибка: ${e.message}"
             } finally {
@@ -209,10 +214,8 @@ fun ManualCreateScreen(type: String, onBack: () -> Unit, onNewsCreated: () -> Un
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())
-    ) {
-        Box(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Box(Modifier.fillMaxWidth().padding(16.dp)) {
             TextButton(onClick = onBack) { Text("← Назад") }
             Text(
                 typeTitle(type),
@@ -220,7 +223,13 @@ fun ManualCreateScreen(type: String, onBack: () -> Unit, onNewsCreated: () -> Un
                 modifier = Modifier.align(Alignment.Center),
             )
         }
-        Spacer(Modifier.height(12.dp))
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            Spacer(Modifier.height(12.dp))
 
         // ИИ-помощник: опишите своими словами
         Text("ИИ-помощник", style = MaterialTheme.typography.titleSmall)
@@ -329,19 +338,21 @@ fun ManualCreateScreen(type: String, onBack: () -> Unit, onNewsCreated: () -> Un
                 ) { Text("📷 Фото (${photoUris.size}/5)") }
             }
         }
-
-        Spacer(Modifier.height(16.dp))
-        Button(
-            onClick = { submit() },
-            enabled = !busy && title.isNotBlank(),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            if (busy) CircularProgressIndicator(Modifier.height(20.dp)) else Text("Создать")
         }
 
         message?.let {
-            Spacer(Modifier.height(12.dp))
-            Text(it, color = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(8.dp))
+            Text(it, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 16.dp))
+        }
+
+        Box(Modifier.fillMaxWidth().padding(16.dp)) {
+            Button(
+                onClick = { submit() },
+                enabled = !busy && title.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (busy) CircularProgressIndicator(Modifier.height(20.dp)) else Text("Создать")
+            }
         }
     }
 }

@@ -3,6 +3,8 @@ package ru.svoytil.agent.ui
 import android.content.Context
 import android.net.Uri
 import android.provider.ContactsContract
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -125,10 +128,12 @@ fun ContactsScreen(onBack: (() -> Unit)? = null) {
             onSaved = { editing = null; refreshKey++ },
         )
         else -> {
-            if (onBack != null) {
-                TextButton(onClick = { onBack() }) { Text("← Назад") }
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                if (onBack != null) {
+                    TextButton(onClick = { onBack() }) { Text("← Назад") }
+                }
+                PeopleList(people, onImport = { importing = true }, onOpen = { editing = it })
             }
-            PeopleList(people, onImport = { importing = true }, onOpen = { editing = it })
         }
     }
 }
@@ -209,6 +214,7 @@ private fun ImportScreen(onBack: () -> Unit, onDone: () -> Unit) {
     var selected by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
@@ -253,7 +259,7 @@ private fun ImportScreen(onBack: () -> Unit, onDone: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
         Box(Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack) { Text("← Назад") }
             Text(
@@ -264,8 +270,21 @@ private fun ImportScreen(onBack: () -> Unit, onDone: () -> Unit) {
         }
         Spacer(Modifier.height(8.dp))
 
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Поиск по контактам") },
+            singleLine = true,
+        )
+        Spacer(Modifier.height(8.dp))
+
+        val filtered = contacts.filter {
+            query.isBlank() || it.name.contains(query, ignoreCase = true) || (it.phone?.contains(query) == true)
+        }
+
         Column {
-            contacts.forEach { c ->
+            filtered.forEach { c ->
                 Row(
                     Modifier.fillMaxWidth().clickable {
                         selected = if (c.id in selected) selected - c.id else selected + c.id
@@ -307,15 +326,135 @@ private fun ImportScreen(onBack: () -> Unit, onDone: () -> Unit) {
 // ---------------------------------------------------------------------------
 @Composable
 private fun PersonCard(person: PersonDto, onBack: () -> Unit, onSaved: () -> Unit) {
+    var editing by remember { mutableStateOf(false) }
+    if (editing) {
+        PersonEditForm(person, onBack = { editing = false }, onSaved = onSaved)
+    } else {
+        PersonView(person, onBack = onBack, onEdit = { editing = true }, onSaved = onSaved)
+    }
+}
+
+@Composable
+private fun PersonView(person: PersonDto, onBack: () -> Unit, onEdit: () -> Unit, onSaved: () -> Unit) {
+    var busy by remember { mutableStateOf(false) }
+    var showDelete by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    fun delete() {
+        scope.launch {
+            busy = true
+            try {
+                withContext(Dispatchers.IO) {
+                    val resp = ApiClient.api.deletePerson(person.id)
+                    if (!resp.isSuccessful) throw RuntimeException("Ошибка удаления (${resp.code()})")
+                }
+                onSaved()
+            } catch (e: Exception) {
+                message = "Ошибка: ${e.message}"
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Column(
+        Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp)
+    ) {
+        Box(Modifier.fillMaxWidth()) {
+            TextButton(onClick = onBack) { Text("← Назад") }
+        }
+        Spacer(Modifier.height(8.dp))
+
+        val url = photoUrl(person.photoPath)
+        if (url != null) {
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                modifier = Modifier.size(160.dp).clip(CircleShape).align(Alignment.CenterHorizontally),
+            )
+            Spacer(Modifier.height(12.dp))
+        }
+
+        Text(person.name, style = MaterialTheme.typography.headlineSmall)
+        Spacer(Modifier.height(6.dp))
+        person.phone?.let { Text("📞 $it", style = MaterialTheme.typography.bodyMedium) }
+        person.position?.let { Text("💼 $it", style = MaterialTheme.typography.bodyMedium) }
+        if (!person.interests.isNullOrBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text("Увлечения:", style = MaterialTheme.typography.titleSmall)
+            Text(person.interests, style = MaterialTheme.typography.bodyMedium)
+        }
+        if (!person.agreements.isNullOrBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text("Договорённости:", style = MaterialTheme.typography.titleSmall)
+            Text(person.agreements, style = MaterialTheme.typography.bodyMedium)
+        }
+
+        Spacer(Modifier.height(20.dp))
+        Button(onClick = onEdit, modifier = Modifier.fillMaxWidth()) { Text("Редактировать") }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = { showDelete = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Удалить", color = MaterialTheme.colorScheme.error)
+        }
+        message?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(it, color = MaterialTheme.colorScheme.error)
+        }
+    }
+
+    if (showDelete) {
+        AlertDialog(
+            onDismissRequest = { showDelete = false },
+            title = { Text("Удалить контакт?") },
+            text = { Text("Контакт будет удалён без возможности восстановления.") },
+            confirmButton = {
+                TextButton(onClick = { showDelete = false; delete() }) {
+                    Text("Удалить", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDelete = false }) { Text("Отмена") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun PersonEditForm(person: PersonDto, onBack: () -> Unit, onSaved: () -> Unit) {
     var name by remember { mutableStateOf(person.name) }
     var phone by remember { mutableStateOf(person.phone ?: "") }
     var position by remember { mutableStateOf(person.position ?: "") }
     var interests by remember { mutableStateOf(person.interests ?: "") }
     var agreements by remember { mutableStateOf(person.agreements ?: "") }
     var busy by remember { mutableStateOf(false) }
-    var showDelete by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                busy = true
+                try {
+                    val bytes = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    }
+                    if (bytes != null && bytes.isNotEmpty()) {
+                        val part = MultipartBody.Part.createFormData(
+                            "file", "photo.jpg",
+                            bytes.toRequestBody("image/jpeg".toMediaTypeOrNull()),
+                        )
+                        withContext(Dispatchers.IO) { ApiClient.api.uploadPersonPhoto(person.id, part) }
+                    }
+                } catch (e: Exception) {
+                    message = "Ошибка фото: ${e.message}"
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
 
     fun save() {
         scope.launch {
@@ -343,45 +482,18 @@ private fun PersonCard(person: PersonDto, onBack: () -> Unit, onSaved: () -> Uni
         }
     }
 
-    fun delete() {
-        scope.launch {
-            busy = true
-            try {
-                withContext(Dispatchers.IO) {
-                    val resp = ApiClient.api.deletePerson(person.id)
-                    if (!resp.isSuccessful) throw RuntimeException("Ошибка удаления (${resp.code()})")
-                }
-                onSaved()
-            } catch (e: Exception) {
-                message = "Ошибка: ${e.message}"
-            } finally {
-                busy = false
-            }
-        }
-    }
-
     Column(
-        Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())
+        Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp)
     ) {
         Box(Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack) { Text("← Назад") }
             Text(
-                "Контакт",
+                "Редактирование",
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.align(Alignment.Center),
             )
         }
         Spacer(Modifier.height(8.dp))
-
-        val url = photoUrl(person.photoPath)
-        if (url != null) {
-            AsyncImage(
-                model = url,
-                contentDescription = null,
-                modifier = Modifier.size(72.dp).clip(CircleShape).align(Alignment.CenterHorizontally),
-            )
-            Spacer(Modifier.height(8.dp))
-        }
 
         OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Имя") }, singleLine = true)
         Spacer(Modifier.height(6.dp))
@@ -392,6 +504,10 @@ private fun PersonCard(person: PersonDto, onBack: () -> Unit, onSaved: () -> Uni
         OutlinedTextField(interests, { interests = it }, Modifier.fillMaxWidth(), label = { Text("Увлечения") }, minLines = 2)
         Spacer(Modifier.height(6.dp))
         OutlinedTextField(agreements, { agreements = it }, Modifier.fillMaxWidth(), label = { Text("Договорённости") }, minLines = 2)
+        Spacer(Modifier.height(6.dp))
+        OutlinedButton(onClick = { photoPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
+            Text("📷 Добавить фото")
+        }
 
         Spacer(Modifier.height(16.dp))
         Button(
@@ -401,34 +517,10 @@ private fun PersonCard(person: PersonDto, onBack: () -> Unit, onSaved: () -> Uni
         ) {
             if (busy) CircularProgressIndicator(Modifier.size(18.dp)) else Text("Сохранить")
         }
-        Spacer(Modifier.height(8.dp))
-        OutlinedButton(
-            onClick = { showDelete = true },
-            enabled = !busy,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text("Удалить", color = MaterialTheme.colorScheme.error)
-        }
 
         message?.let {
             Spacer(Modifier.height(8.dp))
             Text(it, color = MaterialTheme.colorScheme.error)
         }
-    }
-
-    if (showDelete) {
-        AlertDialog(
-            onDismissRequest = { showDelete = false },
-            title = { Text("Удалить контакт?") },
-            text = { Text("Контакт будет удалён без возможности восстановления.") },
-            confirmButton = {
-                TextButton(onClick = { showDelete = false; delete() }) {
-                    Text("Удалить", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDelete = false }) { Text("Отмена") }
-            },
-        )
     }
 }

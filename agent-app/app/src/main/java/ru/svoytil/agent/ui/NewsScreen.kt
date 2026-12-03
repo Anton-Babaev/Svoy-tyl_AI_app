@@ -111,7 +111,7 @@ fun NewsScreen() {
 
 /** Карточка новости со статусом partial/failed: детали ошибки, повтор, удаление. */
 @Composable
-private fun AttentionCard(
+fun AttentionCard(
     item: NewsDto,
     onRetried: () -> Unit,
     onDeleted: () -> Unit,
@@ -198,7 +198,7 @@ private fun AttentionCard(
 }
 
 @Composable
-private fun NewsCard(
+fun NewsCard(
     item: NewsDto,
     onChanged: () -> Unit,
     onError: (String) -> Unit,

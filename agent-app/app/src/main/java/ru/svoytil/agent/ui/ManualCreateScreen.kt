@@ -56,7 +56,7 @@ private fun typeTitle(type: String): String = when (type) {
 
 /** Ручное создание контента (без ИИ). type: news | event | measure. */
 @Composable
-fun ManualCreateScreen(type: String, onBack: () -> Unit, onNewsCreated: () -> Unit = {}) {
+fun ManualCreateScreen(type: String, onBack: () -> Unit, onNewsCreated: () -> Unit = {}, onGenerated: () -> Unit = {}) {
     var title by remember { mutableStateOf("") }
     var shortText by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
@@ -110,7 +110,7 @@ fun ManualCreateScreen(type: String, onBack: () -> Unit, onNewsCreated: () -> Un
             message = null
             try {
                 withContext(Dispatchers.IO) { ApiClient.api.command(AgentCommandRequest(prompt)) }
-                message = "ИИ создал черновик — отправлен на согласование."
+                onGenerated()
             } catch (e: Exception) {
                 message = "Ошибка: ${e.message}"
             } finally {

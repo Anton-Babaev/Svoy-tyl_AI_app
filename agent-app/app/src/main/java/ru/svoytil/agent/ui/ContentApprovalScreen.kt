@@ -87,7 +87,7 @@ fun ContentApprovalScreen() {
 }
 
 @Composable
-private fun ContentDraftCard(
+fun ContentDraftCard(
     draft: ContentDraftDto,
     onChanged: () -> Unit,
     onError: (String) -> Unit,

@@ -100,7 +100,7 @@ private fun readPhoneContacts(context: Context): List<PhoneContact> {
 }
 
 @Composable
-fun ContactsScreen() {
+fun ContactsScreen(onBack: (() -> Unit)? = null) {
     var people by remember { mutableStateOf<List<PersonDto>>(emptyList()) }
     var importing by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<PersonDto?>(null) }
@@ -124,7 +124,12 @@ fun ContactsScreen() {
             onBack = { editing = null },
             onSaved = { editing = null; refreshKey++ },
         )
-        else -> PeopleList(people, onImport = { importing = true }, onOpen = { editing = it })
+        else -> {
+            if (onBack != null) {
+                TextButton(onClick = { onBack() }) { Text("← Назад") }
+            }
+            PeopleList(people, onImport = { importing = true }, onOpen = { editing = it })
+        }
     }
 }
 

@@ -54,7 +54,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
-fun CalendarScreen(openEventId: Long = -1L) {
+fun CalendarScreen(openEventId: Long = -1L, onBack: (() -> Unit)? = null) {
     var month by remember { mutableStateOf(YearMonth.now()) }
     var selectedDay by remember { mutableStateOf<LocalDate?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
@@ -122,6 +122,9 @@ fun CalendarScreen(openEventId: Long = -1L) {
 
     Column(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            if (onBack != null) {
+                TextButton(onClick = { onBack() }) { Text("← Назад") }
+            }
             // Шапка: ‹ Месяц ›
             Row(
                 verticalAlignment = Alignment.CenterVertically,

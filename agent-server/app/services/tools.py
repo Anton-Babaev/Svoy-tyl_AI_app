@@ -67,6 +67,7 @@ def tool_create_task(db: Session, args: dict) -> dict:
         title=args["title"],
         start_at=parse_dt(due) if due else datetime.now(MOSCOW),
         description=args.get("note"),
+        importance=args.get("importance", "high"),
     )
     db.add(event)
     db.commit()

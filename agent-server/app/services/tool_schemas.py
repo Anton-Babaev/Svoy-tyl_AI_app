@@ -59,6 +59,7 @@ class CreateTaskArgs(_Base):
     title: str = Field(min_length=1, max_length=TITLE_MAX)
     due: str | None = Field(default=None, max_length=40)
     note: str | None = Field(default=None, max_length=TEXT_MAX)
+    importance: Literal["high", "medium", "low"] = "high"
 
     @field_validator("due")
     @classmethod

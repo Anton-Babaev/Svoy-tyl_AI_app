@@ -43,6 +43,7 @@ data class CalendarEventDto(
     @SerializedName("end_at") val endAt: String?,
     @SerializedName("all_day") val allDay: Boolean,
     @SerializedName("location") val location: String?,
+    @SerializedName("importance") val importance: String?,
     @SerializedName("remind_minutes_before") val remindMinutesBefore: Int?,
 )
 
@@ -54,7 +55,17 @@ data class CalendarEventCreateRequest(
     @SerializedName("end_at") val endAt: String? = null,
     @SerializedName("all_day") val allDay: Boolean = false,
     @SerializedName("location") val location: String? = null,
+    @SerializedName("importance") val importance: String = "high",
+    @SerializedName("recurring") val recurring: String = "none",
     @SerializedName("remind_minutes_before") val remindMinutesBefore: Int? = null,
+)
+
+data class CalendarEventUpdateRequest(
+    @SerializedName("title") val title: String? = null,
+    @SerializedName("start_at") val startAt: String? = null,
+    @SerializedName("description") val description: String? = null,
+    @SerializedName("location") val location: String? = null,
+    @SerializedName("importance") val importance: String? = null,
 )
 
 data class DueAckRequest(
@@ -183,6 +194,9 @@ interface AgentApi {
 
     @POST("calendar")
     suspend fun createEvent(@Body body: CalendarEventCreateRequest): CalendarEventDto
+
+    @PATCH("calendar/{id}")
+    suspend fun updateEvent(@Path("id") id: Long, @Body body: CalendarEventUpdateRequest): CalendarEventDto
 
     @POST("contacts/backup")
     suspend fun backupContacts(@Body body: ContactBackupRequest): Any

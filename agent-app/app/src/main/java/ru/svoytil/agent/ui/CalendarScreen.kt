@@ -45,7 +45,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
-fun CalendarScreen(onCreate: (String) -> Unit) {
+fun CalendarScreen() {
     var month by remember { mutableStateOf(YearMonth.now()) }
     var selectedDay by remember { mutableStateOf<LocalDate?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
@@ -54,15 +54,20 @@ fun CalendarScreen(onCreate: (String) -> Unit) {
     var upcoming by remember { mutableStateOf<List<CalendarEventDto>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    var refreshKey by remember { mutableStateOf(0) }
+    var formKind by remember { mutableStateOf<String?>(null) }
+    var editingEvent by remember { mutableStateOf<CalendarEventDto?>(null) }
 
-    LaunchedEffect(month) {
+    LaunchedEffect(month, refreshKey) {
         loading = true
         try {
             val start = month.atDay(1).toString()
             val end = month.plusMonths(1).atDay(1).toString()
             events = withContext(Dispatchers.IO) { ApiClient.api.calendarRange(start, end) }
+                .filter { it.kind == "task" || it.kind == "birthday" }
             siteEvents = withContext(Dispatchers.IO) { ApiClient.api.siteEvents() }
             upcoming = withContext(Dispatchers.IO) { ApiClient.api.upcoming("week") }
+                .filter { it.kind == "task" || it.kind == "birthday" }
             error = null
         } catch (e: Exception) {
             error = e.message
@@ -180,11 +185,25 @@ fun CalendarScreen(onCreate: (String) -> Unit) {
                 )
                 else -> LazyColumn {
                     items(visibleEvents) { event ->
-                        Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        val color = if (event.kind == "birthday") {
+                            Color(0xFFFDD835)
+                        } else {
+                            when (event.importance) {
+                                "medium" -> Color(0xFF43A047)
+                                "low" -> Color(0xFF1E88E5)
+                                else -> Color(0xFFE53935)
+                            }
+                        }
+                        Card(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                                .clickable { editingEvent = event; formKind = event.kind }
+                        ) {
                             Column(Modifier.padding(12.dp)) {
-                                Text(event.title, style = MaterialTheme.typography.titleSmall)
+                                Text(event.title, style = MaterialTheme.typography.titleSmall, color = color)
                                 Text(formatEventDateTime(event.startAt), style = MaterialTheme.typography.bodySmall)
-                                event.description?.let { Text(it) }
+                                event.location?.let { Text("📍 $it", style = MaterialTheme.typography.bodySmall) }
                             }
                         }
                     }
@@ -215,7 +234,14 @@ fun CalendarScreen(onCreate: (String) -> Unit) {
         }
 
         FloatingActionButton(
-            onClick = { showCreateDialog = true },
+            onClick = {
+                if (selectedDay != null) {
+                    // Выбрана дата → сразу форма ручного ввода задачи на эту дату
+                    formKind = "task"
+                } else {
+                    showCreateDialog = true
+                }
+            },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         ) {
             Text("+", style = MaterialTheme.typography.headlineSmall)
@@ -229,20 +255,30 @@ fun CalendarScreen(onCreate: (String) -> Unit) {
             text = {
                 Column {
                     TextButton(
-                        onClick = { showCreateDialog = false; onCreate("event") },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Мероприятие", modifier = Modifier.fillMaxWidth()) }
-                    TextButton(
-                        onClick = { showCreateDialog = false; onCreate("task") },
+                        onClick = { showCreateDialog = false; formKind = "task" },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Задача", modifier = Modifier.fillMaxWidth()) }
                     TextButton(
-                        onClick = { showCreateDialog = false; onCreate("birthday") },
+                        onClick = { showCreateDialog = false; formKind = "birthday" },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("День рождения", modifier = Modifier.fillMaxWidth()) }
                 }
             },
             confirmButton = {},
+        )
+    }
+
+    if (formKind != null) {
+        CalendarEventForm(
+            kind = formKind!!,
+            event = editingEvent,
+            initialDate = selectedDay?.toString(),
+            onBack = { formKind = null; editingEvent = null },
+            onSaved = {
+                formKind = null
+                editingEvent = null
+                refreshKey++
+            },
         )
     }
 }

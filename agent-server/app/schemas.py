@@ -41,6 +41,7 @@ class CalendarEventCreate(BaseModel):
     end_at: datetime | None = None
     all_day: bool = False
     location: str | None = None
+    importance: str = Field(default="high", pattern="^(high|medium|low)$")
     remind_minutes_before: int | None = Field(default=None, ge=0)
     recurring: str = Field(default="none", pattern="^(none|yearly)$")
 
@@ -53,6 +54,7 @@ class CalendarEventUpdate(BaseModel):
     end_at: datetime | None = None
     all_day: bool | None = None
     location: str | None = None
+    importance: str | None = Field(default=None, pattern="^(high|medium|low)$")
     remind_minutes_before: int | None = Field(default=None, ge=0)
     recurring: str | None = Field(default=None, pattern="^(none|yearly)$")
 
@@ -66,6 +68,7 @@ class CalendarEventOut(ORMModel):
     end_at: datetime | None
     all_day: bool
     location: str | None
+    importance: str
     remind_minutes_before: int | None
     recurring: str
     notified: bool

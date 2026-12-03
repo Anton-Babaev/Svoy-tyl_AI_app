@@ -71,6 +71,11 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "title": {"type": "string", "description": "Текст задачи"},
                     "due": {"type": "string", "description": "Срок в ISO 8601 (необязательно)"},
                     "note": {"type": "string"},
+                    "importance": {
+                        "type": "string",
+                        "enum": ["high", "medium", "low"],
+                        "description": "Важность: high=очень важно, medium=важно, low=прочее. Если пользователь не уточнил — ставь high.",
+                    },
                 },
                 "required": ["title"],
             },

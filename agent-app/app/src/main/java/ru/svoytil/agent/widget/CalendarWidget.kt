@@ -46,13 +46,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ru.svoytil.agent.MainActivity
 import ru.svoytil.agent.data.ApiClient
+import ru.svoytil.agent.data.CalendarEventDto
 import ru.svoytil.agent.data.TokenStore
 
 private val DeltaKey = ActionParameters.Key<Int>("delta")
 private val OffsetKey = intPreferencesKey("offset")
 
 private object EventCache {
-    @Volatile var days: Set<String> = emptySet()
+    @Volatile var events: List<CalendarEventDto> = emptyList()
     @Volatile var timestamp: Long = 0L
 }
 
@@ -63,8 +64,13 @@ private val SURFACE = Color(0xFF3A3742)
 private val TEXT = Color(0xFFE6E1E5)
 private val MUTED = Color(0xFF938F99)
 private val PRIMARY = Color(0xFF9A82DB)
-private val DOT = Color(0xFF4CAF50)
 private val ON_PRIMARY = Color(0xFF1C1B1F)
+
+// Цвета важности задач + дней рождения
+private val RED = Color(0xFFE53935)      // очень важно
+private val GREEN = Color(0xFF43A047)    // важно
+private val BLUE = Color(0xFF1E88E5)     // прочее
+private val YELLOW = Color(0xFFFDD835)   // день рождения
 
 /** Кнопки ‹ ›: меняют отображаемый месяц через state-API Glance. */
 class NavCallback : ActionCallback {
@@ -84,40 +90,41 @@ class CalendarWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val eventDays = fetchEventDays(context)
+        val events = fetchEvents(context)
         provideContent {
             val offset = currentState<Preferences>()[OffsetKey] ?: 0
             GlanceTheme {
-                MonthContent(offset, eventDays)
+                MonthContent(offset, events)
             }
         }
     }
 
-    private suspend fun fetchEventDays(context: Context): Set<String> {
-        // Кэшируем точки событий на 10 минут, чтобы переключение месяца
-        // не блокировалось сетевым запросом.
+    private suspend fun fetchEvents(context: Context): List<CalendarEventDto> {
+        // Кэшируем события на 10 минут, чтобы переключение месяца не блокировалось сетью.
         val now = System.currentTimeMillis()
         if (now - EventCache.timestamp < 10 * 60 * 1000L) {
-            return EventCache.days
+            return EventCache.events
         }
         return try {
             ApiClient.init { TokenStore(context).token }
-            val events = withContext(Dispatchers.IO) { ApiClient.api.upcoming("month") }
-            val days = events.map { it.startAt.take(10) }.toSet()
-            EventCache.days = days
+            val all = withContext(Dispatchers.IO) { ApiClient.api.upcoming("month") }
+            // В виджете показываем только задачи и дни рождения
+            val filtered = all.filter { it.kind == "task" || it.kind == "birthday" }
+            EventCache.events = filtered
             EventCache.timestamp = now
-            days
+            filtered
         } catch (e: Exception) {
-            emptySet()
+            emptyList()
         }
     }
 
     @Composable
-    private fun MonthContent(offset: Int, eventDays: Set<String>) {
+    private fun MonthContent(offset: Int, events: List<CalendarEventDto>) {
         val month = YearMonth.now().plusMonths(offset.toLong())
         val today = LocalDate.now()
         val title = month.month.getDisplayName(JavaTextStyle.FULL_STANDALONE, Locale("ru")) +
             " " + month.year
+        val eventsByDay = events.groupBy { it.startAt.take(10) }
 
         Column(
             modifier = GlanceModifier.fillMaxSize()
@@ -210,15 +217,33 @@ class CalendarWidget : GlanceAppWidget() {
                                                 .cornerRadius(16.dp)
                                                 .padding(horizontal = 7.dp, vertical = 2.dp)
                                         } else {
-                                            GlanceModifier.padding(top = 3.dp)
+                                            GlanceModifier.padding(top = 2.dp)
                                         },
                                         style = TextStyle(
-                                            fontSize = 14.sp,
+                                            fontSize = 13.sp,
                                             color = ColorProvider(if (isToday) ON_PRIMARY else TEXT),
                                         )
                                     )
-                                    if (key in eventDays) {
-                                        Text("•", style = TextStyle(fontSize = 10.sp, color = ColorProvider(DOT)))
+                                    val dayEvents = eventsByDay[key] ?: emptyList()
+                                    dayEvents.take(3).forEach { ev ->
+                                        if (ev.kind == "birthday") {
+                                            Text(
+                                                "🎂 " + ev.title.take(8),
+                                                style = TextStyle(fontSize = 9.sp, color = ColorProvider(YELLOW)),
+                                                maxLines = 1,
+                                            )
+                                        } else {
+                                            val color = when (ev.importance) {
+                                                "medium" -> GREEN
+                                                "low" -> BLUE
+                                                else -> RED
+                                            }
+                                            Text(
+                                                ev.title.take(10),
+                                                style = TextStyle(fontSize = 9.sp, color = ColorProvider(color)),
+                                                maxLines = 1,
+                                            )
+                                        }
                                     }
                                 }
                             }

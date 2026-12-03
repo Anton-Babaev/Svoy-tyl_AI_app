@@ -38,6 +38,7 @@ class CalendarEvent(Base):
     end_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     all_day: Mapped[bool] = mapped_column(Boolean, default=False)
     location: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    importance: Mapped[str] = mapped_column(String(20), default="high", server_default="high")  # high | medium | low
     remind_minutes_before: Mapped[int | None] = mapped_column(Integer, nullable=True)
     recurring: Mapped[str] = mapped_column(String(20), default="none", server_default="none")  # none | yearly (дни рождения)
     notified: Mapped[bool] = mapped_column(Boolean, default=False)

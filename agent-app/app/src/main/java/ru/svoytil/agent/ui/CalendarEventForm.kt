@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -32,6 +33,8 @@ import ru.svoytil.agent.data.ApiClient
 import ru.svoytil.agent.data.CalendarEventCreateRequest
 import ru.svoytil.agent.data.CalendarEventDto
 import ru.svoytil.agent.data.CalendarEventUpdateRequest
+import ru.svoytil.agent.widget.invalidateCalendarWidgetCache
+import ru.svoytil.agent.widget.refreshCalendarWidgets
 
 /**
  * Форма создания/редактирования задачи или дня рождения (отдельная от формы новостей).
@@ -56,8 +59,10 @@ fun CalendarEventForm(
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     fun submit() {
+        val ctx = context
         scope.launch {
             busy = true
             message = null
@@ -88,6 +93,9 @@ fun CalendarEventForm(
                         )
                     }
                 }
+                // Обновить виджет с новыми задачами/днями рождения
+                invalidateCalendarWidgetCache()
+                refreshCalendarWidgets(ctx)
                 onSaved()
             } catch (e: Exception) {
                 message = "Ошибка: ${e.message}"

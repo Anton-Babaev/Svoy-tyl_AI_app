@@ -15,6 +15,7 @@ import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.cornerRadius
@@ -82,6 +83,20 @@ class NavCallback : ActionCallback {
             }
         }
         CalendarWidget().update(context, glanceId)
+    }
+}
+
+/** Сбрасывает кэш событий — вызывать после изменения задач/дней рождения в приложении. */
+fun invalidateCalendarWidgetCache() {
+    EventCache.timestamp = 0L
+}
+
+/** Принудительно перерисовывает все экземпляры виджета (подтянет свежие события). */
+suspend fun refreshCalendarWidgets(context: Context) {
+    val manager = GlanceAppWidgetManager(context)
+    val ids = manager.getGlanceIds(CalendarWidget::class.java)
+    for (id in ids) {
+        CalendarWidget().update(context, id)
     }
 }
 

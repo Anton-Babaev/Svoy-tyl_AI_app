@@ -55,8 +55,11 @@ def publisher_for(account: SocialAccount) -> SocialPublisher | None:
     return None
 
 
-def publish_post(db: Session, post: NewsPost) -> dict:
-    """Публикует новость во все цели из post.targets. Возвращает результат по каждой."""
+def publish_post(db: Session, post: NewsPost, only_targets: set[str] | None = None) -> dict:
+    """Публикует новость в цели из post.targets (либо только в only_targets).
+
+    Возвращает результат по каждой цели вида {"<target>": {"ok": bool, ...}}.
+    """
     accounts = {
         a.platform: a
         for a in db.query(SocialAccount).filter(SocialAccount.enabled.is_(True)).all()
@@ -65,8 +68,12 @@ def publish_post(db: Session, post: NewsPost) -> dict:
     # Байты обложки (для прикрепления к посту в соцсетях)
     photo_bytes = _cover_bytes(db, post)
 
+    targets = [
+        t for t in (post.targets or []) if only_targets is None or t in only_targets
+    ]
+
     results: dict = {}
-    for target in post.targets:
+    for target in targets:
         if target == "site":
             if not settings.SITE_API_URL or not settings.SITE_API_KEY:
                 results["site"] = {"ok": False, "error": "SITE_API_URL/SITE_API_KEY не настроены"}

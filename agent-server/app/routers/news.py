@@ -1,5 +1,6 @@
 """Эндпоинты новостей (создание, просмотр, согласование, публикация, фото)."""
 
+import logging
 import os
 import uuid
 from pathlib import Path
@@ -17,6 +18,8 @@ from ..services import news as news_service
 router = APIRouter(prefix="/news", tags=["news"])
 
 settings = get_settings()
+
+audit_log = logging.getLogger("app.audit")
 
 
 def _get_or_404(db: Session, news_id: int) -> NewsPost:
@@ -107,9 +110,34 @@ def approve_news(
     db: Session = Depends(get_db),
 ) -> NewsPost:
     post = _get_or_404(db, news_id)
-    if post.status != "pending_approval":
+    # Оптимистичная блокировка: только один одновременный approve переведёт
+    # статус pending_approval → approved, остальные получат 409 (защита от
+    # двойной публикации при гонке).
+    updated = (
+        db.query(NewsPost)
+        .filter(NewsPost.id == news_id, NewsPost.status == "pending_approval")
+        .update({"status": "approved"}, synchronize_session=False)
+    )
+    if updated != 1:
+        db.rollback()
         raise HTTPException(status_code=409, detail="Новость не ожидает подтверждения")
-    post = news_service.set_status(db, post, "approved")
+    db.commit()
+    db.refresh(post)
+    audit_log.info("news.approve news_id=%s device=%s(%s)", news_id, device.name, device.id)
+    return news_service.publish_news(db, post)
+
+
+@router.post("/{news_id}/retry", response_model=NewsOut)
+def retry_news(
+    news_id: int,
+    device: Device = Depends(get_current_device),
+    db: Session = Depends(get_db),
+) -> NewsPost:
+    """Повторная публикация неудавшихся целей (status == partial|failed)."""
+    post = _get_or_404(db, news_id)
+    if post.status not in ("partial", "failed"):
+        raise HTTPException(status_code=409, detail="Новость не требует повторной публикации")
+    audit_log.info("news.retry news_id=%s device=%s(%s)", news_id, device.name, device.id)
     return news_service.publish_news(db, post)
 
 
@@ -122,6 +150,7 @@ def reject_news(
     post = _get_or_404(db, news_id)
     if post.status != "pending_approval":
         raise HTTPException(status_code=409, detail="Новость не ожидает подтверждения")
+    audit_log.info("news.reject news_id=%s device=%s(%s)", news_id, device.name, device.id)
     return news_service.set_status(db, post, "rejected")
 
 

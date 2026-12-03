@@ -1,5 +1,7 @@
 """Тесты новостей: создание, pending, approve, reject, правка."""
 
+from unittest.mock import MagicMock
+
 from app.services.news import create_news_post
 
 
@@ -36,8 +38,22 @@ def test_pending_news(client, auth_headers, session):
     assert all(p["status"] == "pending_approval" for p in data)
 
 
-def test_approve_news_transitions_status(client, auth_headers, session):
+def _mock_site_ok(monkeypatch, ok=True, news_id=7):
+    """Мокает HTTP-клиент коннектора «site»: успех или ошибка публикации."""
+    def _factory(**kw):
+        c = MagicMock()
+        c.__enter__.return_value = c
+        r = MagicMock()
+        r.json.return_value = {"ok": ok, "id": news_id} if ok else {"ok": False, "error": "boom"}
+        r.raise_for_status = MagicMock()
+        c.post.return_value = r
+        return c
+    monkeypatch.setattr("app.services.social.site.httpx.Client", _factory)
+
+
+def test_approve_news_transitions_status(client, auth_headers, session, monkeypatch):
     post = _seed_pending(session, title="К публикации")
+    _mock_site_ok(monkeypatch)
 
     r = client.post(f"/news/{post.id}/approve", headers=auth_headers)
     assert r.status_code == 200, r.text
@@ -45,6 +61,32 @@ def test_approve_news_transitions_status(client, auth_headers, session):
     # в БД статус тоже сменился
     session.refresh(post)
     assert post.status == "published"
+
+
+def test_approve_is_idempotent(client, auth_headers, session, monkeypatch):
+    """Повторный approve уже опубликованной новости даёт 409 (защита от двойной публикации)."""
+    post = _seed_pending(session, title="Двойной approve")
+    _mock_site_ok(monkeypatch)
+
+    r1 = client.post(f"/news/{post.id}/approve", headers=auth_headers)
+    assert r1.status_code == 200, r1.text
+    r2 = client.post(f"/news/{post.id}/approve", headers=auth_headers)
+    assert r2.status_code == 409
+
+
+def test_retry_news_after_failure(client, auth_headers, session, monkeypatch):
+    """При провале публикации статус failed, а retry повторяет и доводит до published."""
+    post = _seed_pending(session, title="С ретраем")
+
+    _mock_site_ok(monkeypatch, ok=False)
+    r1 = client.post(f"/news/{post.id}/approve", headers=auth_headers)
+    assert r1.status_code == 200, r1.text
+    assert r1.json()["status"] == "failed"
+
+    _mock_site_ok(monkeypatch, ok=True)
+    r2 = client.post(f"/news/{post.id}/retry", headers=auth_headers)
+    assert r2.status_code == 200, r2.text
+    assert r2.json()["status"] == "published"
 
 
 def test_reject_news_transitions_status(client, auth_headers, session):

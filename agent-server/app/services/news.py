@@ -51,12 +51,34 @@ def set_status(db: Session, post: NewsPost, status: str) -> NewsPost:
 
 
 def publish_news(db: Session, post: NewsPost) -> NewsPost:
-    """Публикация в выбранные цели (сайт + соцсети)."""
+    """Публикация в выбранные цели (сайт + соцсети).
+
+    Повторный вызов (retry) пропускает цели, которые уже успешно опубликованы,
+    и публикует только неудавшиеся. Итоговый статус вычисляется из фактических
+    результатов: published (все ok), partial (часть ok), failed (ничего не вышло).
+    """
     from .social.registry import publish_post
 
-    post.published_targets = publish_post(db, post)
-    post.status = "published"
-    post.published_at = utcnow()
+    previous = {
+        t: r for t, r in (post.published_targets or {}).items() if isinstance(r, dict)
+    }
+    already_ok = {t for t, r in previous.items() if r.get("ok")}
+    pending = [t for t in (post.targets or []) if t not in already_ok]
+
+    results = publish_post(db, post, only_targets=set(pending))
+    merged = dict(previous)
+    merged.update(results)
+    post.published_targets = merged
+
+    targets = post.targets or []
+    succeeded = [t for t in targets if isinstance(merged.get(t), dict) and merged[t].get("ok")]
+    if not succeeded:
+        post.status = "failed"
+    elif len(succeeded) < len(targets):
+        post.status = "partial"
+    else:
+        post.status = "published"
+        post.published_at = utcnow()
     db.commit()
     db.refresh(post)
     return post

@@ -74,7 +74,7 @@ class NewsPost(Base):
     vk_video_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)  # ссылка на VK-видео
     rutube_iframe: Mapped[str | None] = mapped_column(Text, nullable=True)  # Rutube iframe
     status: Mapped[str] = mapped_column(String(20), default="draft", index=True)
-    # draft | pending_approval | approved | published | rejected
+    # draft | pending_approval | approved | published | partial | failed | rejected
     targets: Mapped[list] = mapped_column(JSON, default=list)  # ["site","vk","telegram",...]
     source_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     image_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)

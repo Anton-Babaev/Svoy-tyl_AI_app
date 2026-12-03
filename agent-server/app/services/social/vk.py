@@ -38,11 +38,15 @@ class VkPublisher(SocialPublisher):
         body: str,
         image_url: str | None = None,
         photo_bytes: bytes | None = None,
+        guid: str | None = None,
     ) -> dict:
         message = f"{title}\n\n{body}".strip()
         params: dict = {
             "message": message,
         }
+        if guid:
+            # Идемпотентность: повторный wall.post с тем же guid не создаёт дубль.
+            params["guid"] = guid
         if self._owner_id is not None:
             params["owner_id"] = self._owner_id
             params["from_group"] = 1  # публиковать от имени группы

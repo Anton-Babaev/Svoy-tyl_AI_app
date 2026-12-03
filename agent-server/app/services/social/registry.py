@@ -104,9 +104,11 @@ def publish_post(db: Session, post: NewsPost, only_targets: set[str] | None = No
         try:
             # В соцсети шлём короткий текст (превью), а не полный — по контракту
             text = post.short_text or post.body
-            results[target] = publisher.publish(
-                post.title, text, image_url=post.image_url, photo_bytes=photo_bytes
-            )
+            kwargs: dict = {"image_url": post.image_url, "photo_bytes": photo_bytes}
+            if target == "vk":
+                # Стабильный guid для идемпотентной публикации в VK (защита от дублей)
+                kwargs["guid"] = f"news-{post.id}"
+            results[target] = publisher.publish(post.title, text, **kwargs)
         except Exception as exc:  # noqa: BLE001
             results[target] = {"ok": False, "error": str(exc)}
     return results

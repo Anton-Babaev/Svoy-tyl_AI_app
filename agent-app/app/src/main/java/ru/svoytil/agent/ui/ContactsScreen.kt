@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -128,7 +129,7 @@ fun ContactsScreen(onBack: (() -> Unit)? = null) {
             onSaved = { editing = null; refreshKey++ },
         )
         else -> {
-            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 if (onBack != null) {
                     TextButton(onClick = { onBack() }) { Text("← Назад") }
                 }
@@ -259,7 +260,7 @@ private fun ImportScreen(onBack: () -> Unit, onDone: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp)) {
         Box(Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack) { Text("← Назад") }
         }
@@ -354,7 +355,7 @@ private fun PersonView(person: PersonDto, onBack: () -> Unit, onEdit: () -> Unit
     }
 
     Column(
-        Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp)
+        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp)
     ) {
         Box(Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack) { Text("← Назад") }
@@ -478,7 +479,7 @@ private fun PersonEditForm(person: PersonDto, onBack: () -> Unit, onSaved: () ->
     }
 
     Column(
-        Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp)
+        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp)
     ) {
         Box(Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack) { Text("← Назад") }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -96,6 +97,7 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
     ) {
         // Логотип ассоциации — сверху по центру
@@ -207,6 +209,7 @@ private fun ApprovalSection(onBack: () -> Unit) {
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
@@ -264,6 +267,7 @@ private fun ApprovalSection(onBack: () -> Unit) {
                 Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background)
+                    .navigationBarsPadding()
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp)
             ) {
@@ -286,6 +290,7 @@ private fun ApprovalSection(onBack: () -> Unit) {
                 Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background)
+                    .navigationBarsPadding()
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp)
             ) {

@@ -1,0 +1,460 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Главная - Свой Тыл{% endblock %}
+
+{% block extra_css %}
+<style>
+        .hero-slider {
+        position: relative;
+        height: 550px;
+        overflow: hidden;
+        margin-bottom: 40px;
+        border-radius: 20px;
+    }
+    
+    .slide {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        transition: opacity 0.8s ease-in-out;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+    
+    .slide.active {
+        opacity: 1;
+    }
+    
+    .slide-image {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 20px;
+    }
+    
+    .slide-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.4);
+        border-radius: 20px;
+    }
+    
+    .slide-content {
+        position: relative;
+        z-index: 2;
+        color: white;
+        max-width: 800px;
+        padding: 0 20px;
+    }
+    
+    .slide-content h1 {
+        font-size: 48px;
+        font-weight: 700;
+        margin-bottom: 20px;
+    }
+    
+    .slide-content p {
+        font-size: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .slider-nav {
+        position: absolute;
+        bottom: 25px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 12px;
+        z-index: 3;
+    }
+    
+    .slider-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.5);
+        cursor: pointer;
+    }
+    
+    .slider-dot.active {
+        background: white;
+        width: 30px;
+        border-radius: 10px;
+    }
+    
+        .slider-arrow {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 40px;
+        height: 40px;
+        background: rgba(0, 0, 0, 0.5);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        z-index: 3;
+        color: white;
+        font-size: 20px;
+    }
+    
+    /* Адаптация слайдера для мобильных */
+    @media (max-width: 768px) {
+        .hero-slider {
+            height: 400px;
+        }
+        
+        .slide-content h1 {
+            font-size: 28px;
+        }
+        
+        .slide-content p {
+            font-size: 16px;
+        }
+        
+        .slide-content .btn {
+            font-size: 14px;
+            padding: 10px 20px;
+        }
+        
+        .slider-arrow {
+            width: 30px;
+            height: 30px;
+            font-size: 14px;
+        }
+        
+        .slider-prev {
+            left: 10px;
+        }
+        
+        .slider-next {
+            right: 10px;
+        }
+    }
+    
+    @media (max-width: 480px) {
+        .hero-slider {
+            height: 350px;
+        }
+        
+        .slide-content h1 {
+            font-size: 22px;
+        }
+        
+        .slide-content p {
+            font-size: 14px;
+        }
+        
+        .slide-content .btn {
+            font-size: 12px;
+            padding: 8px 16px;
+        }
+    }
+    
+    .slider-prev {
+        left: 20px;
+    }
+    
+    .slider-next {
+        right: 20px;
+    }
+    
+        .card {
+        transition: transform 0.3s;
+        border-radius: 12px;
+    }
+    
+    .card[data-url] {
+        cursor: pointer;
+    }
+    
+    .card:hover {
+        transform: translateY(-5px);
+    }
+    
+    h2 {
+        border-left: 4px solid #667eea;
+        padding-left: 15px;
+        margin-bottom: 25px;
+    }
+    
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+    }
+    
+    .section-header h2 {
+        margin-bottom: 0;
+    }
+    
+    .section-header .btn-outline-primary {
+        white-space: nowrap;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="hero-slider">
+    <div class="slide active">
+        <img class="slide-image" src="{% static 'images/horse.jpg' %}" alt="Слайд 1">
+        <div class="slide-overlay"></div>
+        <div class="slide-content">
+            <h1>Ассоциация предпринимателей "Свой Тыл"</h1>
+            <p>Объединяем бизнес для поддержки ветеранов СВО и их семей</p>
+            <a href="{% url 'about' %}" class="btn btn-light btn-lg">Об ассоциации</a>
+        </div>
+    </div>
+    
+    <div class="slide">
+        <img class="slide-image" src="{% static 'images/maws.jpg' %}" alt="Слайд 2">
+        <div class="slide-overlay"></div>
+        <div class="slide-content">
+            <h1>Вместе мы сила</h1>
+            <p>Объединяем усилия для помощи тем, кто защищал нашу Родину</p>
+            <a href="{% url 'events_list' %}" class="btn btn-light btn-lg">Мероприятия</a>
+        </div>
+    </div>
+    
+    <div class="slide">
+        <img class="slide-image" src="{% static 'images/mtpp.jpg' %}" alt="Слайд 3">
+        <div class="slide-overlay"></div>
+        <div class="slide-content">
+            <h1>Развиваемся вместе</h1>
+            <p>Поддержка бизнеса и социальные проекты для ветеранов</p>
+            <a href="{% url 'projects_list' %}" class="btn btn-light btn-lg">Наши проекты</a>
+        </div>
+    </div>
+    
+    <div class="slide">
+        <img class="slide-image" src="{% static 'images/platonov.jpg' %}" alt="Слайд 4">
+        <div class="slide-overlay"></div>
+        <div class="slide-content">
+            <h1>Надёжная опора</h1>
+            <p>Создаём условия для развития бизнеса и помощи ветеранам</p>
+            <a href="{% url 'support_measures' %}" class="btn btn-light btn-lg">Меры поддержки</a>
+        </div>
+    </div>
+    
+    <div class="slider-arrow slider-prev">
+        <i class="bi bi-chevron-left"></i>
+    </div>
+    <div class="slider-arrow slider-next">
+        <i class="bi bi-chevron-right"></i>
+    </div>
+    
+    <div class="slider-nav">
+        <div class="slider-dot active" data-slide="0"></div>
+        <div class="slider-dot" data-slide="1"></div>
+        <div class="slider-dot" data-slide="2"></div>
+        <div class="slider-dot" data-slide="3"></div>
+        </div>
+</div>
+</div>
+
+<!-- НОВОСТИ (первые) -->
+{% if news %}
+<div class="container mb-5">
+    <div class="section-header">
+        <h2>Новости</h2>
+        <a href="{% url 'news_list' %}" class="btn btn-outline-primary">Все новости →</a>
+    </div>
+    <div class="row">
+                {% for item in news %}
+                            <div class="col-md-4 mb-4">
+                                <div class="card h-100 shadow-sm" data-url="{% url 'news_detail' item.id %}">
+                                    {% if item.image %}
+                                        <img src="{{ item.image.url }}" class="card-img-top" alt="{{ item.title }}" style="height: 200px; object-fit: cover; border-radius: 12px 12px 0 0;">
+                                    {% endif %}
+                                    <div class="card-body">
+                                        <small class="text-muted">{{ item.published_at|date:"d.m.Y" }}</small>
+                                        <h5 class="card-title mt-2">{{ item.title }}</h5>
+                                        <p class="card-text text-muted">{{ item.content|truncatewords:20|safe }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Активные проекты -->
+{% if projects %}
+<div class="container mb-5">
+    <div class="section-header">
+        <h2>Активные проекты</h2>
+        <a href="{% url 'projects_list' %}" class="btn btn-outline-primary">Все проекты →</a>
+    </div>
+    <div class="row">
+                {% for project in projects %}
+                            <div class="col-md-4 mb-4">
+                                <div class="card h-100 shadow-sm" data-url="{% url 'project_detail' project.id %}">
+                                    {% if project.image %}
+                                        <img src="{{ project.image.url }}" class="card-img-top" alt="{{ project.title }}" style="height: 200px; object-fit: cover; border-radius: 12px 12px 0 0;">
+                                    {% endif %}
+                                    <div class="card-body">
+                                        <h5 class="card-title">{{ project.title }}</h5>
+                                        <p class="card-text text-muted">{{ project.description|truncatewords:20 }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Предстоящие мероприятия -->
+{% if upcoming_events %}
+<div class="container mb-5">
+    <div class="section-header">
+        <h2>Предстоящие мероприятия</h2>
+        <a href="{% url 'events_list' %}" class="btn btn-outline-primary">Все мероприятия →</a>
+    </div>
+    <div class="row">
+                {% for event in upcoming_events %}
+                            <div class="col-md-4 mb-4">
+                                <div class="card h-100 shadow-sm" data-url="{% url 'event_detail' event.id %}">
+                                    {% if event.image %}
+                                        <img src="{{ event.image.url }}" class="card-img-top" alt="{{ event.title }}" style="height: 200px; object-fit: cover; border-radius: 12px 12px 0 0;">
+                                    {% endif %}
+                                    <div class="card-body">
+                                        <small class="text-muted">{{ event.start_date|date:"d.m.Y H:i" }}</small>
+                                        <h5 class="card-title mt-2">{{ event.title }}</h5>
+                                        <p class="card-text text-muted">{{ event.short_description|truncatewords:15 }}</p>
+                                        <p class="card-text small">
+                                            <i class="bi bi-geo-alt"></i> {{ event.location }}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Меры поддержки (в конце) -->
+{% if support_measures %}
+<div class="container mb-5">
+    <div class="section-header">
+        <h2>Меры поддержки</h2>
+        <a href="{% url 'support_measures' %}" class="btn btn-outline-primary">Все меры поддержки →</a>
+    </div>
+    <div class="row">
+                {% for measure in support_measures %}
+                            <div class="col-md-4 mb-4">
+                                <div class="card h-100 shadow-sm" data-url="{% url 'support_measure_detail' measure.id %}">
+                                    {% if measure.image %}
+                                        <img src="{{ measure.image.url }}" class="card-img-top" alt="{{ measure.title }}" style="height: 200px; object-fit: cover; border-radius: 12px 12px 0 0;">
+                                    {% endif %}
+                                    <div class="card-body">
+                                        <h5 class="card-title">{{ measure.title }}</h5>
+                                        <p class="card-text text-muted">{{ measure.description|truncatewords:20 }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script{% if request.csp_nonce %} nonce="{{ request.csp_nonce }}"{% endif %}>
+    (function() {
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.hero-slider .slide');
+        const dots = document.querySelectorAll('.slider-dot');
+        const totalSlides = slides.length;
+        let autoSlideInterval;
+        
+        if (totalSlides === 0) return;
+        
+        function showSlide(index) {
+            if (index < 0) index = totalSlides - 1;
+            if (index >= totalSlides) index = 0;
+            
+            slides.forEach((slide, i) => {
+                slide.classList.toggle('active', i === index);
+            });
+            
+            dots.forEach((dot, i) => {
+                dot.classList.toggle('active', i === index);
+            });
+            
+            currentSlide = index;
+        }
+        
+        function nextSlide() {
+            showSlide(currentSlide + 1);
+        }
+        
+        function prevSlide() {
+            showSlide(currentSlide - 1);
+        }
+        
+        function startAutoSlide() {
+            if (autoSlideInterval) clearInterval(autoSlideInterval);
+            autoSlideInterval = setInterval(nextSlide, 4500);
+        }
+        
+        function stopAutoSlide() {
+            if (autoSlideInterval) {
+                clearInterval(autoSlideInterval);
+                autoSlideInterval = null;
+            }
+        }
+        
+        document.querySelector('.slider-next').addEventListener('click', () => {
+            nextSlide();
+            stopAutoSlide();
+            startAutoSlide();
+        });
+        
+        document.querySelector('.slider-prev').addEventListener('click', () => {
+            prevSlide();
+            stopAutoSlide();
+            startAutoSlide();
+        });
+        
+        dots.forEach((dot, index) => {
+            dot.addEventListener('click', () => {
+                showSlide(index);
+                stopAutoSlide();
+                startAutoSlide();
+            });
+        });
+        
+        const slider = document.querySelector('.hero-slider');
+        if (slider) {
+            slider.addEventListener('mouseenter', stopAutoSlide);
+            slider.addEventListener('mouseleave', startAutoSlide);
+        }
+        
+                startAutoSlide();
+    })();
+    
+    // Делаем карточки кликабельными
+    document.querySelectorAll('.card[data-url]').forEach(card => {
+        card.addEventListener('click', function() {
+            window.location.href = this.dataset.url;
+        });
+        card.style.cursor = 'pointer';
+    });
+</script>
+{% endblock %}

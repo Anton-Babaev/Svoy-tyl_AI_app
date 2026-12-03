@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ project.title }} - Свой Тыл{% endblock %}
+
+{% block extra_css %}
+<style>
+.project-header {
+    background: #b3d9ff url('{% static "images/header-bg-desktop.jpg" %}') center/cover no-repeat;
+    color: #333;
+    padding: 60px 0;
+    margin-bottom: 40px;
+}
+.project-header h1 {
+    color: #1a1a2e;
+}
+.project-header p {
+    color: #444;
+}
+.project-content {
+    font-size: 18px;
+    line-height: 1.8;
+    color: #333;
+}
+.project-content p {
+    margin-bottom: 20px;
+}
+.project-meta {
+    background: #f8f9fa;
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 30px;
+}
+.project-meta-item {
+    padding: 12px 0;
+    border-bottom: 1px solid #e0e0e0;
+    display: flex;
+    align-items: center;
+}
+.project-meta-item:last-child {
+    border-bottom: none;
+}
+.meta-icon {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 15px;
+    flex-shrink: 0;
+}
+.meta-icon i {
+    color: white;
+    font-size: 20px;
+}
+.project-image {
+    width: 100%;
+    max-height: 400px;
+    object-fit: cover;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+.other-project-card {
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    transition: transform 0.3s;
+    margin-bottom: 15px;
+    cursor: pointer;
+}
+.other-project-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+}
+@media (max-width: 768px) {
+    .project-content {
+        font-size: 16px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="project-header">
+    <div class="container">
+        <h1 class="display-5 fw-bold mt-3">{{ project.title }}</h1>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="project-content">
+                {% if project.image %}
+                    <img src="{{ project.image.url }}" alt="{{ project.title }}" class="project-image">
+                {% endif %}
+                
+                {% if project.description %}
+                    {{ project.description|linebreaks }}
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <div class="project-meta">
+                <h5 class="mb-3">Информация о проекте</h5>
+                
+                <div class="project-meta-item">
+                    <div class="meta-icon">
+                        <i class="bi bi-calendar"></i>
+                    </div>
+                    <div>
+                        <small class="text-muted">Дата начала</small><br>
+                        <strong>{{ project.start_date|date:"d.m.Y" }}</strong>
+                    </div>
+                </div>
+                
+                {% if project.end_date %}
+                <div class="project-meta-item">
+                    <div class="meta-icon">
+                        <i class="bi bi-calendar-check"></i>
+                    </div>
+                    <div>
+                        <small class="text-muted">Дата окончания</small><br>
+                        <strong>{{ project.end_date|date:"d.m.Y" }}</strong>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <div class="project-meta-item">
+                    <div class="meta-icon">
+                        <i class="bi bi-tag"></i>
+                    </div>
+                    <div>
+                        <small class="text-muted">Тип</small><br>
+                        <strong>Проект</strong>
+                    </div>
+                </div>
+            </div>
+            
+            {% if other_projects %}
+                <div class="mt-4">
+                    <h5 class="mb-3">Другие проекты</h5>
+                    {% for other in other_projects %}
+                        <div class="card other-project-card" data-url="{% url 'project_detail' other.id %}">
+                            <div class="card-body">
+                                <h6 class="mb-1">{{ other.title }}</h6>
+                                <small class="text-muted">
+                                    <i class="bi bi-calendar3"></i> {{ other.start_date|date:"d.m.Y" }}
+                                </small>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            
+            <div class="mt-4">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i>
+                    <strong>Хотите узнать больше?</strong><br>
+                    По вопросам участия в проектах обращайтесь к нам.
+                    <hr class="my-2">
+                    <i class="bi bi-envelope"></i> babaev@свой-тыл.рф<br>
+                    <i class="bi bi-telephone"></i> +7 (929) 588-02-97
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script{% if request.csp_nonce %} nonce="{{ request.csp_nonce }}"{% endif %}>
+    document.querySelectorAll('.other-project-card').forEach(card => {
+        card.addEventListener('click', function() {
+            window.location.href = this.dataset.url;
+        });
+        card.style.cursor = 'pointer';
+    });
+</script>
+{% endblock %}

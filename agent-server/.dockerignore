@@ -1,0 +1,18 @@
+# Исключаем из Docker-образа секреты и мусор
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite3
+backups/
+logs/
+tests/
+.git/
+.gitignore
+*.md
+smoke.py
+agent_mock_test.py

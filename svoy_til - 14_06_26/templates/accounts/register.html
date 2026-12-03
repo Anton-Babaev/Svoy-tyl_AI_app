@@ -1,0 +1,545 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Регистрация - Свой Тыл{% endblock %}
+
+{% block extra_css %}
+<style>
+    .registration-container {
+            background: #ffffff;
+        min-height: calc(100vh - 200px);
+        padding: 40px 0;
+    }
+
+    .registration-card {
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        overflow: hidden;
+        border: none;
+        max-width: 500px;
+        margin: 0 auto;
+    }
+
+    .card-header-custom {
+            background: url('{% static "images/header-bg-desktop.jpg" %}') center/cover no-repeat;
+            padding: 30px;
+            text-align: center;
+        }
+
+    .card-header-custom h3 {
+        margin: 0;
+        font-size: 28px;
+        font-weight: 600;
+    }
+
+    .card-header-custom p {
+        margin: 10px 0 0;
+        opacity: 0.9;
+    }
+
+    .form-control {
+        border-radius: 8px;
+        border: 1px solid #e0e0e0;
+        padding: 12px 15px;
+        transition: all 0.3s;
+    }
+
+    .form-control:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+
+    .form-label {
+        font-weight: 500;
+        color: #555;
+        margin-bottom: 8px;
+    }
+
+    .btn-register {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        padding: 12px 30px;
+        font-size: 16px;
+        font-weight: 600;
+        border-radius: 8px;
+        transition: all 0.3s;
+        width: 100%;
+    }
+
+    .btn-register:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+    }
+
+    .btn-register:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+    }
+
+    .info-box {
+        background: #e3f2fd;
+        border-left: 4px solid #2196f3;
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 20px;
+    }
+
+    .info-box i {
+        color: #2196f3;
+        font-size: 20px;
+        margin-right: 10px;
+    }
+
+    .form-text {
+        font-size: 12px;
+        color: #888;
+        margin-top: 5px;
+    }
+
+    .errorlist {
+        color: #dc3545;
+        font-size: 12px;
+        list-style: none;
+        padding: 0;
+        margin-top: 5px;
+    }
+
+    .benefits-list {
+        list-style: none;
+        padding: 0;
+    }
+
+    .benefits-list li {
+        padding: 8px 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #555;
+    }
+
+    .benefits-list li i {
+        color: #28a745;
+        font-size: 18px;
+    }
+
+    /* Стили для согласия */
+    .agreement-section {
+        margin-top: 20px;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        border: 1px solid #e9ecef;
+    }
+
+    .agreement-checkbox {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .agreement-checkbox .form-check-input {
+        margin-top: 3px;
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+    }
+
+    .agreement-checkbox .form-check-input:checked {
+        background-color: #28a745;
+        border-color: #28a745;
+    }
+
+    .agreement-checkbox label {
+        font-size: 14px;
+        color: #555;
+        cursor: pointer;
+    }
+
+    .agreement-checkbox label a {
+        color: #667eea;
+        text-decoration: underline;
+        cursor: pointer;
+    }
+
+    .agreement-checkbox label a:hover {
+        color: #764ba2;
+    }
+
+    /* Стили модального окна */
+    .modal-content {
+        border-radius: 15px;
+        border: none;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+
+    .modal-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px 15px 0 0;
+        padding: 20px 25px;
+    }
+
+    .modal-header .btn-close {
+        filter: brightness(0) invert(1);
+    }
+
+    .modal-body {
+        padding: 25px;
+        max-height: 60vh;
+        overflow-y: auto;
+    }
+
+    .modal-body h5 {
+        color: #333;
+        margin-top: 20px;
+        margin-bottom: 10px;
+        font-weight: 600;
+    }
+
+    .modal-body h5:first-child {
+        margin-top: 0;
+    }
+
+    .modal-body p {
+        color: #555;
+        line-height: 1.6;
+        margin-bottom: 15px;
+    }
+
+    .modal-footer {
+        border-top: 1px solid #e9ecef;
+        padding: 15px 25px;
+        justify-content: center;
+        gap: 15px;
+    }
+
+    .btn-agree {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        border: none;
+        padding: 10px 30px;
+        font-size: 15px;
+        font-weight: 600;
+        border-radius: 8px;
+        color: white;
+        transition: all 0.3s;
+    }
+
+    .btn-agree:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
+        color: white;
+    }
+
+    .btn-disagree {
+        background: #6c757d;
+        border: none;
+        padding: 10px 30px;
+        font-size: 15px;
+        font-weight: 600;
+        border-radius: 8px;
+        color: white;
+        transition: all 0.3s;
+    }
+
+    .btn-disagree:hover {
+        background: #5a6268;
+        color: white;
+    }
+
+    /* Стили для скролла в модалке */
+    .modal-body::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .modal-body::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 4px;
+    }
+
+    .modal-body::-webkit-scrollbar-thumb {
+        background: #888;
+        border-radius: 4px;
+    }
+
+    .modal-body::-webkit-scrollbar-thumb:hover {
+        background: #555;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="registration-container">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-6">
+                <div class="card registration-card">
+                    <div class="card-header-custom">
+                        <h3>Регистрация</h3>
+                        <p>Присоединяйтесь к ассоциации «Свой Тыл»</p>
+                    </div>
+
+                    <div class="card-body p-4 p-lg-5">
+                        <form method="post" id="registrationForm">
+                            {% csrf_token %}
+
+                            {% if form.non_field_errors %}
+                                <div class="alert alert-danger">
+                                    {{ form.non_field_errors }}
+                                </div>
+                            {% endif %}
+
+                            <!-- ФИО -->
+                            <div class="mb-4">
+                                <label for="{{ form.director_fullname.id_for_label }}" class="form-label">
+                                    <i class="bi bi-person"></i> {{ form.director_fullname.label }}
+                                </label>
+                                {{ form.director_fullname }}
+                                {% if form.director_fullname.errors %}
+                                    <div class="errorlist">{{ form.director_fullname.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Email -->
+                            <div class="mb-4">
+                                <label for="{{ form.email.id_for_label }}" class="form-label">
+                                    <i class="bi bi-envelope"></i> {{ form.email.label }}
+                                </label>
+                                {{ form.email }}
+                                <div class="form-text">Email будет использован для входа в личный кабинет</div>
+                                {% if form.email.errors %}
+                                    <div class="errorlist">{{ form.email.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Пароль -->
+                            <div class="mb-4">
+                                <label for="{{ form.password.id_for_label }}" class="form-label">
+                                    <i class="bi bi-lock"></i> {{ form.password.label }}
+                                </label>
+                                {{ form.password }}
+                                <div class="form-text">Минимум 8 символов</div>
+                                {% if form.password.errors %}
+                                    <div class="errorlist">{{ form.password.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Подтверждение пароля -->
+                            <div class="mb-4">
+                                <label for="{{ form.password_confirm.id_for_label }}" class="form-label">
+                                    <i class="bi bi-lock-fill"></i> {{ form.password_confirm.label }}
+                                </label>
+                                {{ form.password_confirm }}
+                                {% if form.password_confirm.errors %}
+                                    <div class="errorlist">{{ form.password_confirm.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                                                        <!-- Согласие на обработку ПД -->
+                            <div class="agreement-section">
+                                <div class="agreement-checkbox">
+                                    {{ form.agreement }}
+                                    <label for="{{ form.agreement.id_for_label }}">
+                                        Я даю согласие на обработку персональных данных в соответствии с
+                                        <a href="#" data-bs-toggle="modal" data-bs-target="#agreementModal">
+                                            Политикой обработки персональных данных
+                                        </a>
+                                    </label>
+                                </div>
+                                <div class="form-text mt-2">
+                                    <i class="bi bi-info-circle"></i>
+                                    Нажмите на ссылку выше, чтобы ознакомиться с текстом согласия
+                                </div>
+                            </div>
+
+                            <!-- Информация -->
+                            <div class="info-box">
+                                <i class="bi bi-info-circle"></i>
+                                <strong>После регистрации:</strong><br>
+                                Ваша заявка будет отправлена на модерацию.<br>
+                                О результате вы получите уведомление на email.
+                            </div>
+
+                            <!-- Кнопка -->
+                            <button type="submit" class="btn btn-register text-white mt-4" id="registerBtn" disabled>
+                                <i class="bi bi-check-circle"></i> Зарегистрироваться
+                            </button>
+
+                            <hr class="my-4">
+
+                            <div class="text-center">
+                                <p class="mb-0">Уже зарегистрированы?
+                                    <a href="{% url 'accounts:login' %}" class="text-decoration-none fw-bold">
+                                        Войдите в личный кабинет
+                                    </a>
+                                </p>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Преимущества -->
+                <div class="card registration-card mt-4">
+                    <div class="card-body p-4">
+                        <h5 class="text-center mb-3">Что даёт членство в ассоциации?</h5>
+                        <ul class="benefits-list">
+                            <li><i class="bi bi-check-circle-fill"></i> Поддержка ветеранов боевых действий</li>
+                            <li><i class="bi bi-check-circle-fill"></i> Участие в социальных проектах</li>
+                            <li><i class="bi bi-check-circle-fill"></i> Доступ к мерам поддержки</li>
+                            <li><i class="bi bi-check-circle-fill"></i> Нетворкинг и обмен опытом</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно с текстом согласия -->
+<div class="modal fade" id="agreementModal" tabindex="-1" aria-labelledby="agreementModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="agreementModalLabel">Согласие на обработку персональных данных</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+            </div>
+            <div class="modal-body">
+                <h5>1. Общие положения</h5>
+                <p>
+                    Настоящим я, заполняя форму регистрации на сайте Ассоциации «Свой Тыл» (далее — Оператор),
+                    свободно, своей волей и в своем интересе даю согласие на обработку моих персональных данных,
+                    указанных при регистрации, в соответствии с Федеральным законом от 27.07.2006 № 152-ФЗ
+                    «О персональных данных».
+                </p>
+
+                <h5>2. Состав персональных данных</h5>
+                <p>
+                    Я даю согласие на обработку следующих персональных данных:
+                </p>
+                <ul>
+                    <li>Фамилия, имя, отчество;</li>
+                    <li>Адрес электронной почты;</li>
+                    <li>Номер контактного телефона;</li>
+                    <li>Иные данные, предоставленные мной при регистрации и в процессе использования сервисов Оператора.</li>
+                </ul>
+
+                <h5>3. Цели обработки персональных данных</h5>
+                <p>
+                    Обработка персональных данных осуществляется в следующих целях:
+                </p>
+                <ul>
+                    <li>Регистрация и идентификация пользователя на сайте;</li>
+                    <li>Предоставление доступа к личному кабинету и сервисам Ассоциации;</li>
+                    <li>Связь с пользователем, в том числе направление уведомлений и информационных сообщений;</li>
+                    <li>Ведение учёта членов Ассоциации;</li>
+                    <li>Исполнение требований законодательства Российской Федерации.</li>
+                </ul>
+
+                <h5>4. Способы обработки персональных данных</h5>
+                <p>
+                    Я даю согласие на совершение следующих действий с моими персональными данными:
+                    сбор, запись, систематизацию, накопление, хранение, уточнение (обновление, изменение),
+                    извлечение, использование, передачу (предоставление доступа), обезличивание, блокирование,
+                    удаление, уничтожение персональных данных как с использованием средств автоматизации,
+                    так и без использования таких средств.
+                </p>
+
+                <h5>5. Срок действия согласия</h5>
+                <p>
+                    Настоящее согласие действует с момента его предоставления и до момента его отзыва
+                    в письменной форме. Я проинформирован(а), что могу отозвать свое согласие в любое время
+                    путем направления письменного уведомления на адрес электронной почты Оператора.
+                </p>
+
+                <h5>6. Права субъекта персональных данных</h5>
+                <p>
+                    Я подтверждаю, что ознакомлен(а) с правами субъекта персональных данных, предусмотренными
+                    Федеральным законом от 27.07.2006 № 152-ФЗ «О персональных данных», в том числе с правом
+                    на получение информации, касающейся обработки моих персональных данных, и правом на
+                    обжалование действий или бездействия Оператора.
+                </p>
+
+                <p class="mt-4 text-muted">
+                    <i class="bi bi-info-circle"></i>
+                    Пожалуйста, внимательно ознакомьтесь с текстом согласия.
+                    Для продолжения регистрации необходимо дать согласие, прокрутив текст до конца.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-disagree" id="disagreeBtn" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle"></i> Не даю согласие
+                </button>
+                <button type="button" class="btn btn-agree" id="agreeBtn" disabled>
+                    <i class="bi bi-check-circle"></i> Даю согласие
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('agreementModal');
+    const modalBody = modal.querySelector('.modal-body');
+    const agreeBtn = document.getElementById('agreeBtn');
+    const disagreeBtn = document.getElementById('disagreeBtn');
+        const agreementCheckbox = document.getElementById('id_agreement');
+    const registerBtn = document.getElementById('registerBtn');
+    const registrationForm = document.getElementById('registrationForm');
+
+    // Отслеживаем прокрутку текста согласия
+    modalBody.addEventListener('scroll', function() {
+        // Если пользователь прокрутил до конца (с погрешностью 5px)
+        const scrollPosition = modalBody.scrollTop + modalBody.clientHeight;
+        const scrollHeight = modalBody.scrollHeight;
+        
+        if (scrollHeight - scrollPosition <= 5) {
+            agreeBtn.disabled = false;
+        }
+    });
+
+    // Кнопка "Даю согласие"
+    agreeBtn.addEventListener('click', function() {
+        agreementCheckbox.checked = true;
+        agreementCheckbox.disabled = false;
+        registerBtn.disabled = false;
+        
+        // Закрываем модальное окно
+        const modalInstance = bootstrap.Modal.getInstance(modal);
+        modalInstance.hide();
+    });
+
+    // Кнопка "Не даю согласие"
+    disagreeBtn.addEventListener('click', function() {
+        agreementCheckbox.checked = false;
+        agreementCheckbox.disabled = true;
+        registerBtn.disabled = true;
+    });
+
+    // При открытии модального окна сбрасываем состояние кнопки согласия
+    modal.addEventListener('show.bs.modal', function() {
+        agreeBtn.disabled = true;
+        modalBody.scrollTop = 0;
+    });
+
+    // При закрытии модального окна без согласия
+    modal.addEventListener('hidden.bs.modal', function() {
+        if (!agreementCheckbox.checked) {
+            agreementCheckbox.disabled = true;
+            registerBtn.disabled = true;
+        }
+    });
+
+    // Предотвращаем отправку формы без согласия
+    registrationForm.addEventListener('submit', function(e) {
+        if (!agreementCheckbox.checked) {
+            e.preventDefault();
+            alert('Пожалуйста, дайте согласие на обработку персональных данных');
+        }
+    });
+});
+</script>
+{% endblock %}

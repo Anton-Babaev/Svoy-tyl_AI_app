@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}О нас - Свой Тыл{% endblock %}
+
+{% block extra_css %}
+<style>
+    .about-header {
+        background: url('{% static "images/header-bg-desktop.jpg" %}') center/cover no-repeat;
+        color: #333;
+        padding: 60px 0;
+        margin-bottom: 40px;
+    }
+    
+    .about-header h1 {
+        color: #1a1a2e;
+    }
+    
+    .about-header p {
+        color: #444;
+    }
+    
+    .mission-card {
+        background: #f8f9fa;
+        border-radius: 15px;
+        padding: 30px;
+        margin-bottom: 30px;
+        border-left: 4px solid #667eea;
+    }
+    
+    .values-list {
+        list-style: none;
+        padding-left: 0;
+    }
+    
+    .values-list li {
+        padding: 10px 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .values-list li i {
+        color: #667eea;
+        font-size: 24px;
+    }
+    
+    .sidebar-menu {
+        position: sticky;
+        top: 20px;
+    }
+    
+    .sidebar-menu .nav-link-custom {
+        color: #333;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        padding: 10px 15px;
+        border-radius: 8px;
+        transition: all 0.2s;
+    }
+    
+    .sidebar-menu .nav-link-custom:hover {
+        background: rgba(102, 126, 234, 0.1);
+        color: #667eea;
+    }
+    
+    .sidebar-menu .nav-link-custom.active {
+        background: rgba(102, 126, 234, 0.15);
+        color: #667eea;
+        font-weight: 500;
+    }
+    
+    .sidebar-menu .nav-link-custom i {
+        margin-right: 10px;
+        font-size: 18px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="about-header">
+    <div class="container">
+        <h1 class="display-4 fw-bold">Об ассоциации</h1>
+        <p class="lead">Развиваем предпринимательскую среду среди ветеранов СВО</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row">
+        <div class="col-lg-3 mb-4">
+            <!-- Боковое меню -->
+            <div class="card shadow-sm sidebar-menu">
+                <div class="card-body p-3">
+                    <h6 class="fw-bold mb-3">О нас</h6>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2">
+                            <a href="{% url 'about' %}" class="nav-link-custom active">
+                                <i class="bi bi-info-circle"></i> Об ассоциации
+                            </a>
+                        </li>
+                                                <li>
+                            <a href="{% url 'structure' %}" class="nav-link-custom">
+                                <i class="bi bi-people"></i> Структура ассоциации
+                            </a>
+                        </li>
+                    </ul>
+                    <hr>
+                    <div class="text-center mt-3">
+                        <img src="{% static 'images/mtpp.png' %}" alt="МТПП" class="img-fluid" style="max-height: 60px;">
+                        <p class="small text-muted mt-2 mb-0">При поддержке<br>Московской ТПП</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-9">
+            <div class="mission-card">
+                <h3><i class="bi bi-flag"></i> Наша миссия</h3>
+                <p class="lead">Создание устойчивой системы поддержки ветеранов через объединение усилий бизнес-сообщества.</p>
+            </div>
+            
+            <h2>Кто мы</h2>
+            <p>Ассоциация «Свой Тыл» создана в 2026 году по инициативе группы ветеранов, которые, выполнив гражданский долг и пройдя службу по мобилизации, уволены в запас. Основная задача — внести реальный вклад в поддержку ветеранов специальной военной операции и членов их семей.</p>
+            
+            <h2 class="mt-4">Наши цели</h2>
+            <ul>
+                <li>Организация системной помощи ветеранам СВО</li>
+                <li>Создание рабочих мест для ветеранов и членов их семей</li>
+                <li>Предоставление консультаций по мерам поддержки для бизнеса-участников ассоциации</li>
+                <li>Развитие социального предпринимательства в сфере поддержки ветеранов</li>
+                <li>Формирование сообщества ответственных предпринимателей</li>
+            </ul>
+            
+            <h2 class="mt-4">Наши ценности</h2>
+            <ul class="values-list">
+                <li><i class="bi bi-shield-check"></i> <strong>Ответственность</strong> - перед ветеранами и обществом</li>
+                <li><i class="bi bi-people"></i> <strong>Взаимопомощь</strong> - поддержка участников ассоциации</li>
+                <li><i class="bi bi-graph-up"></i> <strong>Развитие</strong> - постоянное совершенствование</li>
+                <li><i class="bi bi-eye"></i> <strong>Прозрачность</strong> - открытость деятельности</li>
+            </ul>
+            
+            <h2 class="mt-4">Что мы предлагаем участникам</h2>
+            <div class="row mt-3">
+                <div class="col-md-6">
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5><i class="bi bi-briefcase"></i> Бизнес-поддержка</h5>
+                            <p>Консультации, юридическая помощь, продвижение</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5><i class="bi bi-person-workspace"></i> Нетворкинг</h5>
+                            <p>Регулярные встречи, обмен опытом, партнёрство</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5><i class="bi bi-megaphone"></i> Продвижение</h5>
+                            <p>Информационная поддержка на сайте и в соцсетях</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5><i class="bi bi-book"></i> Обучение</h5>
+                            <p>Вебинары, мастер-классы, обучающие программы</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

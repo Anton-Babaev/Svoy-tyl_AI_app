@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Свой Тыл - Ассоциация ветеранов СВО{% endblock %}</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+        <!-- Custom CSS -->
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
+    
+        <style>
+        /* Хедер - ограничен контейнером */
+        header {
+            background-color: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .navbar {
+            background-color: white !important;
+            box-shadow: none;
+            max-width: 1320px;
+            margin: 0 auto;
+            padding: 0 12px;
+        }
+        
+                .navbar-brand {
+                    color: #333 !important;
+                }
+        
+                .navbar-nav .nav-link {
+                    color: #333 !important;
+                    transition: all 0.3s ease;
+                    border-radius: 8px;
+                    padding: 8px 16px;
+                    margin: 0 2px;
+                }
+        
+                .navbar-nav .nav-link:hover {
+                    background-color: rgba(102, 126, 234, 0.1);
+                    color: #667eea !important;
+                    transform: translateY(-2px);
+                }
+        
+                .navbar-nav .nav-link.active {
+                    background-color: rgba(102, 126, 234, 0.15);
+                    color: #667eea !important;
+                    font-weight: 500;
+                }
+        
+                .navbar-nav .btn-outline-light {
+                    color: #667eea !important;
+                    border-color: #667eea !important;
+                }
+        
+                .navbar-nav .btn-outline-light:hover {
+                    background-color: #667eea !important;
+                    color: white !important;
+                }
+        
+                .navbar-nav .text-warning {
+                    color: #dc3545 !important;
+                }
+        
+                .navbar-toggler {
+                    background-color: #f8f9fa;
+                    border: 1px solid #ddd;
+                }
+        
+                                                                /* Выпадающее меню при наведении - сразу, без клика */
+                .dropdown-hover {
+                    position: relative;
+                }
+                
+                .dropdown-hover .dropdown-menu {
+                    display: none;
+                    position: absolute;
+                    top: 100%;
+                    left: 0;
+                    z-index: 1000;
+                    margin-top: 0;
+                    opacity: 0;
+                    visibility: hidden;
+                    transition: opacity 0.2s ease, visibility 0.2s ease;
+                }
+                
+                .dropdown-hover:hover .dropdown-menu,
+                .dropdown-hover.show .dropdown-menu {
+                    display: block;
+                    opacity: 1;
+                    visibility: visible;
+                }
+                
+                /* Стрелка у пункта "О нас" */
+                .dropdown-hover .nav-link.dropdown-toggle::after {
+                    display: inline-block;
+                    margin-left: 0.255em;
+                    vertical-align: 0.255em;
+                    content: "";
+                    border-top: 0.3em solid;
+                    border-right: 0.3em solid transparent;
+                    border-bottom: 0;
+                    border-left: 0.3em solid transparent;
+                }
+                
+                .dropdown-menu {
+                    border: none;
+                    border-radius: 12px;
+                    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+                    padding: 8px;
+                    min-width: 220px;
+                }
+        
+                .dropdown-menu .dropdown-item {
+                    border-radius: 8px;
+                    padding: 10px 16px;
+                    transition: all 0.2s;
+                }
+        
+                .dropdown-menu .dropdown-item:hover {
+                    background-color: rgba(102, 126, 234, 0.1);
+                    color: #667eea;
+                    transform: translateX(3px);
+                }
+        
+        /* Общие стили для заголовков страниц (кроме главной) - ограничение ширины как у хедера */
+        [class*="-header"] {
+            max-width: 1320px;
+            margin-left: auto;
+            margin-right: auto;
+            border-radius: 20px;
+        }
+        
+        /* Стили для слайдера - белый фон и скруглённые углы */
+        .hero-slider {
+            position: relative;
+            height: 550px;
+            overflow: hidden;
+            margin-bottom: 40px;
+            border-radius: 20px;
+            background-color: white;
+        }
+        
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 0.8s ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        
+        .slide.active {
+            opacity: 1;
+        }
+        
+        /* Фото с сохранением пропорций */
+        .slide-image {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background-color: white;
+        }
+        
+        /* Затемнение поверх фото */
+        .slide-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.2) 100%);
+            z-index: 1;
+            border-radius: 20px;
+        }
+        
+        .slide-content {
+            position: relative;
+            z-index: 2;
+            color: white;
+            max-width: 800px;
+            padding: 0 20px;
+        }
+        
+        .slide-content h1 {
+            font-size: 52px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .slide-content p {
+            font-size: 20px;
+            margin-bottom: 30px;
+            line-height: 1.6;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+        
+        .slide-content .btn {
+            padding: 12px 35px;
+            font-size: 18px;
+            border-radius: 40px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .slide-content .btn-light {
+            background-color: white;
+            color: #333;
+            border: none;
+        }
+        
+        .slide-content .btn-light:hover {
+            background-color: #667eea;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        
+        /* Анимация текста */
+        .active .slide-content h1 {
+            animation: fadeInUp 0.8s ease;
+        }
+        
+        .active .slide-content p {
+            animation: fadeInUp 0.8s ease 0.2s both;
+        }
+        
+        .active .slide-content .btn {
+            animation: fadeInUp 0.8s ease 0.4s both;
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Кнопки навигации слайдера */
+        .slider-nav {
+            position: absolute;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+            z-index: 3;
+        }
+        
+        .slider-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .slider-dot.active {
+            background: white;
+            width: 30px;
+            border-radius: 10px;
+        }
+        
+        .slider-dot:hover {
+            background: white;
+            transform: scale(1.2);
+        }
+        
+        .slider-arrow {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 45px;
+            height: 45px;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 3;
+            transition: all 0.3s;
+            color: white;
+            font-size: 24px;
+        }
+        
+        .slider-arrow:hover {
+            background: rgba(255, 255, 255, 0.4);
+            transform: translateY(-50%) scale(1.1);
+        }
+        
+        .slider-prev {
+            left: 30px;
+        }
+        
+        .slider-next {
+            right: 30px;
+        }
+        
+        /* Карточки */
+        .card {
+            transition: transform 0.3s, box-shadow 0.3s;
+            border-radius: 12px;
+            overflow: hidden;
+            border: none;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+        }
+        
+        h2 {
+            border-left: 4px solid #667eea;
+            padding-left: 15px;
+            margin-bottom: 25px;
+            font-weight: 600;
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Хедер -->
+    <header>
+        <nav class="navbar navbar-expand-lg shadow-sm">
+            <div class="container">
+                <a class="navbar-brand d-flex align-items-center fw-bold" href="{% url 'home' %}">
+                                    <img src="{% static 'images/logo.png' %}" alt="Логотип" height="40" class="me-2" onerror="this.src='https://via.placeholder.com/40'">
+                                    <span style="color: #333;">Свой Тыл</span>
+                                </a>
+                
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                
+                <div class="collapse navbar-collapse" id="navbarMain">
+                    <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+                                                                                                <!-- Пункт "О нас" с выпадающим меню при наведении -->
+                                                <li class="nav-item dropdown dropdown-hover" id="aboutDropdown">
+                                                    <a class="nav-link dropdown-toggle {% if 'about' in request.path or 'structure' in request.path %}active{% endif %}" href="{% url 'about' %}">
+                                                        О нас
+                                                    </a>
+                                                    <ul class="dropdown-menu">
+                                                        <li><a class="dropdown-item" href="{% url 'about' %}">Об ассоциации</a></li>
+                                                        <li><a class="dropdown-item" href="{% url 'structure' %}">Структура ассоциации</a></li>
+                                                    </ul>
+                                                </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if 'news' in request.path %}active{% endif %}" href="{% url 'news_list' %}">Новости</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if 'projects' in request.path %}active{% endif %}" href="{% url 'projects_list' %}">Проекты</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if 'support' in request.path %}active{% endif %}" href="{% url 'support_measures' %}">Меры поддержки</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if 'events' in request.path %}active{% endif %}" href="{% url 'events_list' %}">Мероприятия</a>
+                        </li>
+                        
+                        {% if user.is_authenticated %}
+                            {% if user.is_staff %}
+                                <li class="nav-item">
+                                    <a class="nav-link" href="/admin/">Админка</a>
+                                </li>
+                            {% endif %}
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+    
+    {% if messages %}
+        <div class="container mt-3">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+    
+    <main>
+        {% block content %}
+        {% endblock %}
+    </main>
+    
+            <footer class="bg-dark text-light mt-5" style="max-width: 1320px; margin: 0 auto; border-radius: 20px 20px 0 0;">
+        <div class="container" style="padding: 24px 12px;">
+            <div class="row justify-content-center">
+                <div class="col-md-4 mb-2 text-center text-md-start">
+                    <h5>Свой Тыл</h5>
+                    <p class="small">Ассоциация предпринимателей ветеранов СВО</p>
+                    <p class="small mb-0">© 2025 Все права защищены</p>
+                </div>
+                <div class="col-md-4 mb-2 text-center text-md-start">
+                    <h5>Контакты</h5>
+                    <ul class="list-unstyled small">
+                        <li>babaev@свой-тыл.рф</li>
+                        <li>+7 (929) 588-02-97</li>
+                        <li>г. Москва</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        {% block extra_js %}
+        {% endblock %}
+    
+                <script{% if request.csp_nonce %} nonce="{{ request.csp_nonce }}"{% endif %}>
+            document.addEventListener('DOMContentLoaded', function() {
+                // Инициализация Bootstrap тултипов и поповеров
+                var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+                tooltipTriggerList.map(function (el) { return new bootstrap.Tooltip(el) })
+                
+                // Обработка выпадающего меню "О нас"
+                var aboutDropdown = document.getElementById('aboutDropdown');
+                if (aboutDropdown) {
+                    var link = aboutDropdown.querySelector('.nav-link');
+                    var menu = aboutDropdown.querySelector('.dropdown-menu');
+                    var timeout;
+                    
+                    // Показываем меню при наведении
+                    aboutDropdown.addEventListener('mouseenter', function() {
+                        clearTimeout(timeout);
+                        aboutDropdown.classList.add('show');
+                    });
+                    
+                    // Скрываем меню при уходе мыши
+                    aboutDropdown.addEventListener('mouseleave', function() {
+                        timeout = setTimeout(function() {
+                            aboutDropdown.classList.remove('show');
+                        }, 200);
+                    });
+                    
+                    // При клике на "О нас" переходим на страницу структуры
+                    link.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        window.location.href = this.getAttribute('href');
+                    });
+                    
+                    // Чтобы меню не закрывалось при наведении на сам список
+                    menu.addEventListener('mouseenter', function() {
+                        clearTimeout(timeout);
+                    });
+                    
+                    menu.addEventListener('mouseleave', function() {
+                        timeout = setTimeout(function() {
+                            aboutDropdown.classList.remove('show');
+                        }, 200);
+                    });
+                }
+            });
+        </script>
+</body>
+</html>

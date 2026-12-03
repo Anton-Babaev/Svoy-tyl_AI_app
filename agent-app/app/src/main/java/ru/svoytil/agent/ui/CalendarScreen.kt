@@ -1,0 +1,295 @@
+package ru.svoytil.agent.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import ru.svoytil.agent.data.ApiClient
+import ru.svoytil.agent.data.CalendarEventDto
+import ru.svoytil.agent.data.SiteEventDto
+import ru.svoytil.agent.util.formatEventDateTime
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.TextStyle
+import java.util.Locale
+
+@Composable
+fun CalendarScreen(onCreate: (String) -> Unit) {
+    var month by remember { mutableStateOf(YearMonth.now()) }
+    var selectedDay by remember { mutableStateOf<LocalDate?>(null) }
+    var showCreateDialog by remember { mutableStateOf(false) }
+    var events by remember { mutableStateOf<List<CalendarEventDto>>(emptyList()) }
+    var siteEvents by remember { mutableStateOf<List<SiteEventDto>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(month) {
+        loading = true
+        try {
+            val start = month.atDay(1).toString()
+            val end = month.plusMonths(1).atDay(1).toString()
+            events = withContext(Dispatchers.IO) { ApiClient.api.calendarRange(start, end) }
+            siteEvents = withContext(Dispatchers.IO) { ApiClient.api.siteEvents() }
+            error = null
+        } catch (e: Exception) {
+            error = e.message
+        } finally {
+            loading = false
+        }
+    }
+
+    val eventDays = remember(events) { events.map { it.startAt.take(10) }.toSet() }
+    val siteEventDays = remember(siteEvents) { siteEvents.mapNotNull { it.startDate?.take(10) }.toSet() }
+    val selectedEvents = remember(events, selectedDay) {
+        val d = selectedDay?.toString()
+        events.filter { d != null && it.startAt.take(10) == d }
+    }
+    val selectedSiteEvents = remember(siteEvents, selectedDay) {
+        val d = selectedDay?.toString()
+        siteEvents.filter { d != null && it.startDate?.take(10) == d }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(16.dp)) {
+            // Шапка: ‹ Месяц ›
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    "‹",
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable { month = month.minusMonths(1) }
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale("ru")) +
+                        " " + month.year,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    "›",
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable { month = month.plusMonths(1) }
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            // Дни недели
+            Row(Modifier.fillMaxWidth()) {
+                for (d in listOf("П", "В", "С", "Ч", "П", "С", "В")) {
+                    Text(
+                        d,
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(4.dp))
+
+            // Сетка 6x7
+            val first = month.atDay(1)
+            val startOffset = first.dayOfWeek.value - 1 // понедельник = 0
+            val daysInMonth = month.lengthOfMonth()
+            val today = LocalDate.now()
+            for (week in 0 until 6) {
+                Row(Modifier.fillMaxWidth()) {
+                    for (d in 0 until 7) {
+                        val dayNum = week * 7 + d - startOffset + 1
+                        val date = if (dayNum in 1..daysInMonth) month.atDay(dayNum) else null
+                        DayCell(
+                            dayNum = dayNum,
+                            date = date,
+                            isSelected = date == selectedDay,
+                            isToday = date == today,
+                            hasEvent = date != null && date.toString() in eventDays,
+                            hasSiteEvent = date != null && date.toString() in siteEventDays,
+                            onClick = { selectedDay = date },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            // События выбранного дня
+            val dayTitle = selectedDay?.let {
+                val weekday = it.dayOfWeek.getDisplayName(TextStyle.FULL, Locale("ru"))
+                "$weekday, ${it.dayOfMonth} " +
+                    it.month.getDisplayName(TextStyle.FULL, Locale("ru")) + " " + it.year
+            } ?: "События дня"
+            Text(dayTitle, style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(4.dp))
+
+            when {
+                error != null -> Text("Ошибка: $error", color = MaterialTheme.colorScheme.error)
+                loading -> CircularProgressIndicator()
+                selectedEvents.isEmpty() && selectedSiteEvents.isEmpty() -> Text(
+                    "Нет событий",
+                    color = MaterialTheme.colorScheme.outline
+                )
+                else -> LazyColumn {
+                    items(selectedEvents) { event ->
+                        Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(event.title, style = MaterialTheme.typography.titleSmall)
+                                Text(formatEventDateTime(event.startAt), style = MaterialTheme.typography.bodySmall)
+                                event.description?.let { Text(it) }
+                            }
+                        }
+                    }
+                    if (selectedSiteEvents.isNotEmpty()) {
+                        item {
+                            Text(
+                                "Мероприятия с сайта:",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
+                    }
+                    items(selectedSiteEvents) { event ->
+                        Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("🌐 ${event.title}", style = MaterialTheme.typography.titleSmall)
+                                event.startDate?.let {
+                                    Text(formatEventDateTime(it), style = MaterialTheme.typography.bodySmall)
+                                }
+                                event.location?.let { Text("📍 $it", style = MaterialTheme.typography.bodySmall) }
+                                event.description?.let { Text(it) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        FloatingActionButton(
+            onClick = { showCreateDialog = true },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        ) {
+            Text("+", style = MaterialTheme.typography.headlineSmall)
+        }
+    }
+
+    if (showCreateDialog) {
+        AlertDialog(
+            onDismissRequest = { showCreateDialog = false },
+            title = { Text("Что создать?") },
+            text = {
+                Column {
+                    TextButton(
+                        onClick = { showCreateDialog = false; onCreate("event") },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Мероприятие", modifier = Modifier.fillMaxWidth()) }
+                    TextButton(
+                        onClick = { showCreateDialog = false; onCreate("task") },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Задача", modifier = Modifier.fillMaxWidth()) }
+                    TextButton(
+                        onClick = { showCreateDialog = false; onCreate("birthday") },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("День рождения", modifier = Modifier.fillMaxWidth()) }
+                }
+            },
+            confirmButton = {},
+        )
+    }
+}
+
+@Composable
+private fun DayCell(
+    dayNum: Int,
+    date: LocalDate?,
+    isSelected: Boolean,
+    isToday: Boolean,
+    hasEvent: Boolean,
+    hasSiteEvent: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (date == null) {
+        Box(modifier = modifier.aspectRatio(1f))
+        return
+    }
+    val bg = when {
+        isSelected -> MaterialTheme.colorScheme.primary
+        isToday -> MaterialTheme.colorScheme.primaryContainer
+        else -> Color.Transparent
+    }
+    val fg = if (isSelected) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    Box(
+        modifier = modifier
+            .aspectRatio(1f)
+            .clip(CircleShape)
+            .background(bg)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                dayNum.toString(),
+                color = fg,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            when {
+                hasEvent && hasSiteEvent -> Text("⚠", color = Color(0xFFFF9800), style = MaterialTheme.typography.bodySmall)
+                hasEvent -> Text(
+                    "•",
+                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                hasSiteEvent -> Text("•", color = Color(0xFF1976D2), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}

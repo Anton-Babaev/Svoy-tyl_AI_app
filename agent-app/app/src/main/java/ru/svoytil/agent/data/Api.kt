@@ -1,0 +1,243 @@
+package ru.svoytil.agent.data
+
+import com.google.gson.annotations.SerializedName
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.Multipart
+import retrofit2.http.PATCH
+import retrofit2.http.POST
+import retrofit2.http.Part
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+// ---------------------------------------------------------------------------
+// DTO (соответствуют Pydantic-схемам бэкенда)
+// ---------------------------------------------------------------------------
+data class DeviceRegisterRequest(
+    @SerializedName("name") val name: String,
+    @SerializedName("registration_code") val registrationCode: String,
+)
+
+data class DeviceDto(
+    @SerializedName("id") val id: Long,
+    @SerializedName("name") val name: String,
+    @SerializedName("enabled") val enabled: Boolean,
+    @SerializedName("created_at") val createdAt: String?,
+    @SerializedName("last_seen_at") val lastSeenAt: String?,
+)
+
+data class TokenResponse(
+    @SerializedName("device") val device: DeviceDto,
+    @SerializedName("token") val token: String,
+)
+
+data class CalendarEventDto(
+    @SerializedName("id") val id: Long,
+    @SerializedName("kind") val kind: String,
+    @SerializedName("title") val title: String,
+    @SerializedName("description") val description: String?,
+    @SerializedName("start_at") val startAt: String,
+    @SerializedName("end_at") val endAt: String?,
+    @SerializedName("all_day") val allDay: Boolean,
+    @SerializedName("location") val location: String?,
+    @SerializedName("remind_minutes_before") val remindMinutesBefore: Int?,
+)
+
+data class CalendarEventCreateRequest(
+    @SerializedName("kind") val kind: String = "reminder",
+    @SerializedName("title") val title: String,
+    @SerializedName("start_at") val startAt: String,
+    @SerializedName("description") val description: String? = null,
+    @SerializedName("end_at") val endAt: String? = null,
+    @SerializedName("all_day") val allDay: Boolean = false,
+    @SerializedName("location") val location: String? = null,
+    @SerializedName("remind_minutes_before") val remindMinutesBefore: Int? = null,
+)
+
+data class SiteEventDto(
+    @SerializedName("id") val id: Long,
+    @SerializedName("title") val title: String,
+    @SerializedName("description") val description: String?,
+    @SerializedName("start_date") val startDate: String?,
+    @SerializedName("end_date") val endDate: String?,
+    @SerializedName("location") val location: String?,
+)
+
+data class AgentCommandRequest(
+    @SerializedName("transcript") val transcript: String,
+)
+
+data class AgentActionDto(
+    @SerializedName("tool") val tool: String?,
+    @SerializedName("result") val result: Map<String, Any?>?,
+)
+
+data class AgentCommandResponse(
+    @SerializedName("command_id") val commandId: Long?,
+    @SerializedName("reply") val reply: String?,
+    @SerializedName("status") val status: String?,
+    @SerializedName("actions") val actions: List<AgentActionDto>?,
+)
+
+data class ContactBackupRequest(
+    @SerializedName("contacts") val contacts: List<Map<String, Any?>>,
+    @SerializedName("source") val source: String = "android",
+)
+
+data class NewsDto(
+    @SerializedName("id") val id: Long,
+    @SerializedName("title") val title: String,
+    @SerializedName("short_text") val shortText: String?,
+    @SerializedName("body") val body: String,
+    @SerializedName("link") val link: String?,
+    @SerializedName("vk_video_url") val vkVideoUrl: String?,
+    @SerializedName("status") val status: String,
+    @SerializedName("targets") val targets: List<String>?,
+    @SerializedName("created_at") val createdAt: String?,
+)
+
+data class NewsUpdateRequest(
+    @SerializedName("title") val title: String,
+    @SerializedName("short_text") val shortText: String?,
+    @SerializedName("body") val body: String,
+    @SerializedName("link") val link: String?,
+    @SerializedName("vk_video_url") val vkVideoUrl: String?,
+)
+
+data class NewsImageDto(
+    @SerializedName("id") val id: Long,
+    @SerializedName("file_path") val filePath: String,
+    @SerializedName("is_cover") val isCover: Boolean,
+    @SerializedName("order") val order: Int,
+)
+
+data class NewsCreateRequest(
+    @SerializedName("title") val title: String,
+    @SerializedName("short_text") val shortText: String?,
+    @SerializedName("body") val body: String,
+    @SerializedName("link") val link: String?,
+    @SerializedName("vk_video_url") val vkVideoUrl: String?,
+    @SerializedName("targets") val targets: List<String> = listOf("site"),
+)
+
+data class ContentDraftCreateRequest(
+    @SerializedName("content_type") val contentType: String,
+    @SerializedName("title") val title: String,
+    @SerializedName("payload") val payload: Map<String, Any?>,
+)
+
+data class ContentDraftDto(
+    @SerializedName("id") val id: Long,
+    @SerializedName("content_type") val contentType: String?,
+    @SerializedName("title") val title: String?,
+    @SerializedName("payload") val payload: Map<String, Any?>?,
+    @SerializedName("status") val status: String?,
+)
+
+data class AppVersionDto(
+    @SerializedName("version_code") val versionCode: Int,
+    @SerializedName("version_name") val versionName: String?,
+    @SerializedName("apk_url") val apkUrl: String?,
+)
+
+// ---------------------------------------------------------------------------
+// Retrofit API
+// ---------------------------------------------------------------------------
+interface AgentApi {
+
+    @POST("auth/register")
+    suspend fun register(@Body body: DeviceRegisterRequest): TokenResponse
+
+    @GET("auth/me")
+    suspend fun me(): DeviceDto
+
+    @POST("agent/command")
+    suspend fun command(@Body body: AgentCommandRequest): AgentCommandResponse
+
+    @GET("calendar/upcoming")
+    suspend fun upcoming(@Query("period") period: String = "week"): List<CalendarEventDto>
+
+    @GET("calendar/site")
+    suspend fun siteEvents(): List<SiteEventDto>
+
+    @GET("calendar")
+    suspend fun calendarRange(
+        @Query("start") start: String,
+        @Query("end") end: String,
+    ): List<CalendarEventDto>
+
+    @GET("calendar/due")
+    suspend fun dueReminders(): List<CalendarEventDto>
+
+    @POST("calendar")
+    suspend fun createEvent(@Body body: CalendarEventCreateRequest): CalendarEventDto
+
+    @POST("contacts/backup")
+    suspend fun backupContacts(@Body body: ContactBackupRequest): Any
+
+    @GET("news/pending")
+    suspend fun pendingNews(): List<NewsDto>
+
+    @POST("news/{id}/approve")
+    suspend fun approveNews(@Path("id") id: Long): NewsDto
+
+    @POST("news/{id}/reject")
+    suspend fun rejectNews(@Path("id") id: Long): NewsDto
+
+    @PATCH("news/{id}")
+    suspend fun updateNews(@Path("id") id: Long, @Body body: NewsUpdateRequest): NewsDto
+
+    @GET("news/{id}/images")
+    suspend fun newsImages(@Path("id") id: Long): List<NewsImageDto>
+
+    @Multipart
+    @POST("news/{id}/images")
+    suspend fun uploadNewsImage(
+        @Path("id") id: Long,
+        @Part file: MultipartBody.Part,
+        @Part("is_cover") isCover: RequestBody,
+    ): NewsImageDto
+
+    @PATCH("news/{id}/images/{image_id}/cover")
+    suspend fun setCoverImage(
+        @Path("id") id: Long,
+        @Path("image_id") imageId: Long,
+    ): NewsImageDto
+
+    @GET("app/latest")
+    suspend fun latestVersion(): AppVersionDto
+
+    @POST("news")
+    suspend fun createNews(@Body body: NewsCreateRequest): NewsDto
+
+    @POST("content")
+    suspend fun createContentDraft(@Body body: ContentDraftCreateRequest): ContentDraftDto
+
+    @GET("content/pending")
+    suspend fun pendingContentDrafts(): List<ContentDraftDto>
+
+    @POST("content/{id}/approve")
+    suspend fun approveContentDraft(@Path("id") id: Long): ContentDraftDto
+
+    @POST("content/{id}/reject")
+    suspend fun rejectContentDraft(@Path("id") id: Long): ContentDraftDto
+
+    @GET("content/{id}/images")
+    suspend fun contentImages(@Path("id") id: Long): List<NewsImageDto>
+
+    @Multipart
+    @POST("content/{id}/images")
+    suspend fun uploadContentImage(
+        @Path("id") id: Long,
+        @Part file: MultipartBody.Part,
+        @Part("is_cover") isCover: RequestBody,
+    ): NewsImageDto
+
+    @PATCH("content/{id}/images/{image_id}/cover")
+    suspend fun setContentCover(
+        @Path("id") id: Long,
+        @Path("image_id") imageId: Long,
+    ): NewsImageDto
+}

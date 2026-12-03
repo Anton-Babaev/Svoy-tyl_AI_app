@@ -1,0 +1,266 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ news.title }} - Свой Тыл{% endblock %}
+
+{% block extra_css %}
+<style>
+    .news-detail-header {
+        background: url('{% static "images/header-bg-desktop.jpg" %}') center/cover no-repeat;
+        color: #333;
+        padding: 60px 0;
+        margin-bottom: 40px;
+    }
+    
+    .news-detail-header h1 {
+        color: #1a1a2e;
+    }
+    
+    .news-content {
+        font-size: 18px;
+        line-height: 1.8;
+        color: #333;
+    }
+    
+    .news-content p {
+        margin-bottom: 20px;
+    }
+    
+    .news-content img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 10px;
+        margin: 20px 0;
+    }
+    
+    .news-meta {
+        color: #666;
+        font-size: 14px;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #e0e0e0;
+    }
+    
+    .sidebar-card {
+        background: #f8f9fa;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .sidebar-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #667eea;
+    }
+    
+    .video-container {
+        position: relative;
+        padding-bottom: 56.25%;
+        height: 0;
+        overflow: hidden;
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        margin-bottom: 30px;
+    }
+    
+    .video-container iframe {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border: none;
+    }
+    
+    .news-image {
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        margin-bottom: 30px;
+        max-height: 500px;
+        width: auto;
+        object-fit: cover;
+    }
+    
+    .gallery-item {
+        margin-bottom: 20px;
+    }
+    
+    .gallery-item img {
+        width: 100%;
+        height: 200px;
+        object-fit: cover;
+        border-radius: 10px;
+        transition: transform 0.3s;
+        cursor: pointer;
+    }
+    
+    .gallery-item img:hover {
+        transform: scale(1.02);
+    }
+    
+    .other-news-item {
+        padding: 10px 0;
+        border-bottom: 1px solid #e0e0e0;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    
+    .other-news-item:hover {
+        transform: translateX(5px);
+    }
+    
+    .other-news-item:last-child {
+        border-bottom: none;
+    }
+    
+    .other-news-title {
+        font-size: 16px;
+        font-weight: 500;
+        margin-bottom: 5px;
+        color: #333;
+    }
+    
+    .other-news-date {
+        font-size: 12px;
+        color: #999;
+    }
+    
+    .back-button {
+        margin-bottom: 20px;
+    }
+    
+    .btn-back {
+        background: rgba(255,255,255,0.2);
+        color: white;
+        border-radius: 8px;
+        padding: 8px 20px;
+        transition: all 0.3s;
+        text-decoration: none;
+        display: inline-block;
+    }
+    
+    .btn-back:hover {
+        background: rgba(255,255,255,0.3);
+        color: white;
+        transform: translateX(-5px);
+    }
+    
+    @media (max-width: 768px) {
+        .news-content {
+            font-size: 16px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="news-detail-header">
+    <div class="container">
+        
+        <h1 class="display-5 fw-bold mt-3">{{ news.title }}</h1>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="news-meta">
+                <i class="bi bi-calendar3"></i> {{ news.published_at|date:"d.m.Y H:i" }}
+            </div>
+            
+            <!-- ВИДЕО ВКОНТАКТЕ (приоритет 1) -->
+            {% if news.vk_video_url %}
+                <div class="video-container">
+                    <iframe
+                        src="{{ news.get_vk_embed_url }}"
+                        frameborder="0"
+                        allow="autoplay; fullscreen; picture-in-picture"
+                        allowfullscreen>
+                    </iframe>
+                </div>
+            <!-- ВИДЕО RUTUBE (приоритет 2) -->
+            {% elif news.get_safe_rutube_iframe %}
+                <div class="video-container">
+                    {{ news.get_safe_rutube_iframe|safe }}
+                </div>
+            <!-- ИЗОБРАЖЕНИЕ (приоритет 3) -->
+            {% elif news.image %}
+                <div class="text-center">
+                    <img src="{{ news.image.url }}" alt="{{ news.title }}" class="img-fluid news-image">
+                </div>
+            {% endif %}
+            
+            <!-- ТЕКСТ НОВОСТИ -->
+            <div class="news-content">
+                {{ news.content|safe|linebreaks }}
+            </div>
+            
+            <!-- ФОТОГАЛЕРЕЯ В ТЕКСТЕ -->
+            {% if news.content_images.all %}
+                <hr>
+                <h5 class="mb-3">Фотогалерея</h5>
+                <div class="row">
+                    {% for img in news.content_images.all %}
+                        <div class="col-md-6 gallery-item">
+                            <img src="{{ img.image.url }}" alt="{{ img.caption|default:'Изображение' }}" class="img-fluid rounded shadow-sm" onclick="window.open(this.src)">
+                            {% if img.caption %}
+                                <p class="text-muted small mt-2 text-center">{{ img.caption }}</p>
+                            {% endif %}
+                        </div>
+                        {% if forloop.counter|divisibleby:2 and not forloop.last %}
+                            </div><div class="row">
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <div class="col-lg-4">
+            {% if other_news %}
+                <div class="sidebar-card">
+                    <div class="sidebar-title">
+                        <i class="bi bi-newspaper"></i> Читайте также
+                    </div>
+                    {% for other in other_news %}
+                        <div class="other-news-item" data-url="{% url 'news_detail' other.id %}">
+                            <div class="other-news-title">
+                                {{ other.title|truncatechars:60 }}
+                            </div>
+                            <div class="other-news-date">
+                                <i class="bi bi-calendar3"></i> {{ other.published_at|date:"d.m.Y" }}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            
+            <div class="sidebar-card">
+                <div class="sidebar-title">
+                    <i class="bi bi-info-circle"></i> Информация
+                </div>
+                <p class="small">
+                    По вопросам сотрудничества и участия в мероприятиях обращайтесь к нам по телефону
+                    или электронной почте.
+                </p>
+                <hr>
+                <div class="small">
+                    <i class="bi bi-envelope"></i> babaev@свой-тыл.рф<br>
+                    <i class="bi bi-telephone"></i> +7 (929) 588-02-97
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script{% if request.csp_nonce %} nonce="{{ request.csp_nonce }}"{% endif %}>
+    document.querySelectorAll('.other-news-item').forEach(item => {
+        item.addEventListener('click', function() {
+            window.location.href = this.dataset.url;
+        });
+        item.style.cursor = 'pointer';
+    });
+</script>
+{% endblock %}

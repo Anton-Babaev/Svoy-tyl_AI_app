@@ -1,0 +1,62 @@
+"""Логика новостей: создание, согласование, публикация.
+
+Вынесено в сервис, чтобы оркестратор агента (services/agent.py) мог
+создавать/согласовывать новости напрямую, без HTTP-вызовов.
+"""
+
+from sqlalchemy.orm import Session
+
+from ..models import NewsPost, utcnow
+
+
+def create_news_post(
+    db: Session,
+    *,
+    source_kind: str = "user",
+    title: str,
+    body: str,
+    short_text: str | None = None,
+    link: str | None = None,
+    vk_video_url: str | None = None,
+    rutube_iframe: str | None = None,
+    targets: list[str] | None = None,
+    source_url: str | None = None,
+    image_url: str | None = None,
+    status: str = "draft",
+) -> NewsPost:
+    post = NewsPost(
+        source_kind=source_kind,
+        title=title,
+        body=body,
+        short_text=short_text,
+        link=link,
+        vk_video_url=vk_video_url,
+        rutube_iframe=rutube_iframe,
+        status=status,
+        targets=targets or ["site"],
+        source_url=source_url,
+        image_url=image_url,
+    )
+    db.add(post)
+    db.commit()
+    db.refresh(post)
+    return post
+
+
+def set_status(db: Session, post: NewsPost, status: str) -> NewsPost:
+    post.status = status
+    db.commit()
+    db.refresh(post)
+    return post
+
+
+def publish_news(db: Session, post: NewsPost) -> NewsPost:
+    """Публикация в выбранные цели (сайт + соцсети)."""
+    from .social.registry import publish_post
+
+    post.published_targets = publish_post(db, post)
+    post.status = "published"
+    post.published_at = utcnow()
+    db.commit()
+    db.refresh(post)
+    return post

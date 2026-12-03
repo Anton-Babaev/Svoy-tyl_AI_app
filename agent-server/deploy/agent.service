@@ -1,0 +1,22 @@
+# systemd-юнит (альтернатива Docker: запуск напрямую через uvicorn).
+# Скопировать в /etc/systemd/system/agent.service, затем:
+#   systemctl daemon-reload && systemctl enable --now agent
+
+[Unit]
+Description=Tyl Assistant (FastAPI)
+After=network.target postgresql.service
+
+[Service]
+User=agent
+Group=agent
+WorkingDirectory=/opt/agent-server
+EnvironmentFile=/opt/agent-server/.env
+ExecStart=/opt/agent-server/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=5
+# Безопасность
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

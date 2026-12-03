@@ -1,0 +1,66 @@
+"""Конфигурация приложения (читается из переменных окружения / .env)."""
+
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # Приложение
+    APP_NAME: str = "Tyl Assistant"
+    ENV: str = "development"  # development | production
+    DEBUG: bool = False
+
+    # База данных (sqlite для разработки, postgresql+psycopg2 для продакшена)
+    DATABASE_URL: str = "sqlite:///./agent.db"
+
+    # Безопасность
+    SECRET_KEY: str = "change-me"
+    FERNET_KEY: str = ""  # base64-ключ Fernet (32 байта)
+    REGISTRATION_CODE: str = ""  # код для первичной регистрации устройства
+
+    # DeepSeek
+    DEEPSEEK_API_KEY: str = ""
+    DEEPSEEK_BASE_URL: str = "https://api.deepseek.com"
+    DEEPSEEK_MODEL: str = "deepseek-chat"
+
+    # CORS
+    CORS_ORIGINS: list[str] = ["*"]
+
+    # Хранение бэкапов контактов
+    CONTACTS_BACKUP_DIR: str = "./backups/contacts"
+
+    # Хранение изображений новостей (галерея)
+    NEWS_IMAGES_DIR: str = "./uploads/news"
+
+    # Автообновление приложения
+    PUBLIC_BASE_URL: str = "https://agent.svoy-til.ru"
+    LATEST_APP_VERSION_CODE: int = 14
+    LATEST_APP_VERSION_NAME: str = "0.12.0"
+    APK_DIR: str = "./uploads/apk"
+
+    # Публикация новостей на сайт «Свой тыл» (Фаза 3)
+    SITE_API_URL: str = ""  # например https://svoy-til.ru
+    SITE_API_KEY: str = ""  # совпадает с SITE_API_KEY на сайте
+
+    # Источники новостей для дайджеста (RSS/Atom). Настройте под свою тематику.
+    NEWS_SOURCES: list[str] = [
+        "https://tass.ru/rss/v2.xml",
+        "https://ria.ru/export/rss2/index.xml",
+    ]
+    NEWS_DIGEST_MAX_ITEMS: int = 5  # сколько новых статей брать за один прогон
+
+    @property
+    def is_production(self) -> bool:
+        return self.ENV == "production"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

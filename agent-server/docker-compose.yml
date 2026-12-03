@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: agent
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Укажите DB_PASSWORD в .env}
+      POSTGRES_DB: agent
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agent -d agent"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # В проде БД — PostgreSQL (переопределяет DATABASE_URL из .env)
+      DATABASE_URL: postgresql+psycopg2://agent:${DB_PASSWORD:?Укажите DB_PASSWORD в .env}@db:5432/agent
+      ENV: production
+    depends_on:
+      db:
+        condition: service_healthy
+    # Слушаем только локально — наружу ходит nginx (TLS)
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./backups:/app/backups
+      - ./logs:/app/logs
+
+volumes:
+  pgdata:

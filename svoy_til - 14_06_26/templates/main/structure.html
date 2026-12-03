@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Структура ассоциации - Свой Тыл{% endblock %}
+
+{% block extra_css %}
+<style>
+    .structure-header {
+        background: #b3d9ff url('{% static "images/header-bg-desktop.jpg" %}') center/cover no-repeat;
+        color: #333;
+        padding: 60px 0;
+        margin-bottom: 40px;
+        border-radius: 20px;
+    }
+    
+    .structure-header h1 {
+        color: #1a1a2e;
+    }
+    
+    .structure-header p {
+        color: #444;
+    }
+    
+    .team-card {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        margin-bottom: 30px;
+        overflow: hidden;
+        transition: transform 0.3s, box-shadow 0.3s;
+        background: white;
+    }
+    
+    .team-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+    }
+    
+    .team-photo {
+        width: 120px;
+        height: 120px;
+        object-fit: cover;
+        border-radius: 50%;
+        border: 3px solid #b3d9ff;
+        flex-shrink: 0;
+    }
+    
+    .team-photo-placeholder {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #b3d9ff 0%, #b3ecec 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 48px;
+        color: white;
+        flex-shrink: 0;
+    }
+    
+    .team-info {
+        flex-grow: 1;
+    }
+    
+    .team-name {
+        font-size: 20px;
+        font-weight: 600;
+        color: #1a1a2e;
+        margin-bottom: 5px;
+    }
+    
+    .team-position {
+        font-size: 16px;
+        color: #667eea;
+        font-weight: 500;
+        margin-bottom: 10px;
+    }
+    
+    .team-description {
+        color: #666;
+        line-height: 1.6;
+        font-size: 14px;
+    }
+    
+    .team-website {
+        display: inline-block;
+        margin-top: 10px;
+        color: #667eea;
+        text-decoration: none;
+        font-size: 14px;
+    }
+    
+    .team-website:hover {
+        color: #764ba2;
+        text-decoration: underline;
+    }
+    
+    .section-title {
+        border-left: 4px solid #667eea;
+        padding-left: 15px;
+        margin-bottom: 30px;
+        font-weight: 600;
+        color: #1a1a2e;
+    }
+    
+    @media (max-width: 576px) {
+        .team-photo,
+        .team-photo-placeholder {
+            width: 80px;
+            height: 80px;
+            font-size: 32px;
+        }
+        
+        .team-name {
+            font-size: 18px;
+        }
+        
+        .team-position {
+            font-size: 14px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="structure-header">
+    <div class="container">
+        <h1 class="display-4 fw-bold">Структура ассоциации</h1>
+        <p class="lead">Наша команда и ключевые партнёры</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row">
+        <div class="col-lg-3 mb-4">
+            <!-- Боковое меню -->
+            <div class="card shadow-sm">
+                <div class="card-body p-3">
+                    <h6 class="fw-bold mb-3">О нас</h6>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2">
+                            <a href="{% url 'about' %}" class="text-decoration-none d-flex align-items-center py-1 px-2 rounded">
+                                <i class="bi bi-info-circle me-2"></i> Об ассоциации
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{% url 'structure' %}" class="text-decoration-none d-flex align-items-center py-1 px-2 rounded" style="background: rgba(102, 126, 234, 0.1); color: #667eea; font-weight: 500;">
+                                <i class="bi bi-people me-2"></i> Структура ассоциации
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-9">
+            <!-- Сотрудники -->
+            {% if employees %}
+                <h3 class="section-title">Руководители</h3>
+                {% for member in employees %}
+                    <div class="card team-card">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-start gap-4">
+                                {% if member.photo %}
+                                    <img src="{{ member.photo.url }}" alt="{{ member.full_name }}" class="team-photo">
+                                {% else %}
+                                    <div class="team-photo-placeholder">
+                                        <i class="bi bi-person"></i>
+                                    </div>
+                                {% endif %}
+                                <div class="team-info">
+                                    <div class="team-name">{{ member.full_name }}</div>
+                                    <div class="team-position">{{ member.position }}</div>
+                                    {% if member.description %}
+                                        <div class="team-description">{{ member.description|linebreaks }}</div>
+                                    {% endif %}
+                                    {% if member.website %}
+                                        <a href="{{ member.website }}" class="team-website" target="_blank">
+                                            <i class="bi bi-link-45deg"></i> {{ member.website }}
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+            
+            <!-- Ключевые партнёры -->
+            {% if partners %}
+                <h3 class="section-title mt-5">Ключевые партнёры</h3>
+                {% for member in partners %}
+                    <div class="card team-card">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-start gap-4">
+                                {% if member.photo %}
+                                    <img src="{{ member.photo.url }}" alt="{{ member.full_name }}" class="team-photo">
+                                {% else %}
+                                    <div class="team-photo-placeholder">
+                                        <i class="bi bi-building"></i>
+                                    </div>
+                                {% endif %}
+                                <div class="team-info">
+                                    <div class="team-name">{{ member.full_name }}</div>
+                                    <div class="team-position">{{ member.position }}</div>
+                                    {% if member.description %}
+                                        <div class="team-description">{{ member.description|linebreaks }}</div>
+                                    {% endif %}
+                                    {% if member.website %}
+                                        <a href="{{ member.website }}" class="team-website" target="_blank">
+                                            <i class="bi bi-link-45deg"></i> {{ member.website }}
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+            
+            {% if not employees and not partners %}
+                <div class="alert alert-info text-center">
+                    <i class="bi bi-info-circle"></i> Информация о структуре ассоциации скоро появится
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

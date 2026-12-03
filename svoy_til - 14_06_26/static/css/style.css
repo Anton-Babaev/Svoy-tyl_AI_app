@@ -1,0 +1,200 @@
+/* Цветовая гамма под голубой логотип */
+:root {
+    --primary: #0d6efd;      /* Основной голубой */
+    --primary-dark: #0b5ed7;  /* Тёмный голубой */
+    --primary-light: #e3f2fd; /* Светлый голубой */
+    --primary-bg: #cfe2ff;    /* Фоновый голубой */
+    --secondary: #6c757d;     /* Серый */
+    --success: #198754;       /* Зелёный */
+    --danger: #dc3545;        /* Красный */
+    --warning: #ffc107;       /* Жёлтый */
+    --info: #0dcaf0;          /* Бирюзовый */
+    --dark: #1a237e;          /* Тёмно-синий */
+    --light: #f8f9fa;         /* Светлый фон */
+    --text: #333333;          /* Цвет текста */
+    --text-muted: #6c757d;    /* Приглушённый текст */
+    --border: #dee2e6;        /* Цвет границ */
+}
+
+/* Общие стили */
+body {
+    font-family: 'Roboto', sans-serif;
+    color: var(--text);
+    background-color: var(--light);
+}
+
+/* Кнопки */
+.btn-primary {
+    background-color: var(--primary);
+    border-color: var(--primary);
+}
+
+.btn-primary:hover {
+    background-color: var(--primary-dark);
+    border-color: var(--primary-dark);
+}
+
+.btn-outline-primary {
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--primary);
+    border-color: var(--primary);
+}
+
+/* Ссылки */
+a {
+    color: var(--primary);
+    text-decoration: none;
+    transition: color 0.3s;
+}
+
+a:hover {
+    color: var(--primary-dark);
+}
+
+/* Карточки */
+.card {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 20px rgba(13, 110, 253, 0.15);
+}
+
+/* Кликабельные карточки */
+.news-card, 
+.event-card, 
+.measure-card, 
+.project-card {
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.news-card:hover, 
+.event-card:hover, 
+.measure-card:hover, 
+.project-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+}
+
+/* Заголовки */
+h2 {
+    border-left: 4px solid var(--primary);
+    padding-left: 15px;
+    margin-bottom: 25px;
+    color: var(--dark);
+}
+
+/* Заголовки секций */
+.section-title {
+    color: var(--dark);
+    font-weight: 600;
+}
+
+/* Навигация */
+.navbar {
+    background-color: white !important;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+}
+
+.navbar-brand {
+    color: var(--primary) !important;
+    font-weight: 700;
+}
+
+.navbar-nav .nav-link {
+    color: var(--text) !important;
+}
+
+.navbar-nav .nav-link:hover {
+    color: var(--primary) !important;
+    background-color: var(--primary-light);
+}
+
+.navbar-nav .nav-link.active {
+    color: var(--primary) !important;
+    font-weight: 500;
+}
+
+/* Футер */
+footer {
+    background-color: #1a1a2e !important;
+    color: #e0e0e0;
+}
+
+footer h5 {
+    color: white;
+}
+
+footer a {
+    color: #a0a0a0;
+}
+
+footer a:hover {
+    color: var(--primary-light);
+}
+
+/* Статусы */
+.status-pending {
+    background-color: var(--warning);
+    color: #856404;
+}
+
+.status-active {
+    background-color: var(--success);
+    color: white;
+}
+
+.status-blocked {
+    background-color: var(--danger);
+    color: white;
+}
+
+/* Бейджи */
+.badge-primary {
+    background-color: var(--primary);
+    color: white;
+}
+
+/* Формы */
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+/* Тени */
+.shadow-hover {
+    transition: box-shadow 0.3s;
+}
+
+.shadow-hover:hover {
+    box-shadow: 0 10px 25px rgba(13, 110, 253, 0.1);
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+    .navbar-brand {
+        font-size: 1.2rem;
+    }
+    
+    h1 {
+        font-size: 1.8rem;
+    }
+    
+    h2 {
+        font-size: 1.4rem;
+    }
+    
+    .card-body {
+        padding: 1rem;
+    }
+}

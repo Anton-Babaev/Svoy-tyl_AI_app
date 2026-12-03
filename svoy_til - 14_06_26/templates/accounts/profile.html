@@ -1,0 +1,307 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Личный кабинет - Свой Тыл{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-container {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: calc(100vh - 200px);
+        padding: 40px 0;
+    }
+    
+    .profile-card {
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        overflow: hidden;
+        border: none;
+    }
+    
+    .card-header-custom {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 30px;
+        text-align: center;
+        color: white;
+    }
+    
+    .status-badge {
+        display: inline-block;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 14px;
+        font-weight: 500;
+    }
+    
+    .status-pending {
+        background: #ffc107;
+        color: #856404;
+    }
+    
+    .status-active {
+        background: #28a745;
+        color: white;
+    }
+    
+    .status-blocked {
+        background: #dc3545;
+        color: white;
+    }
+    
+    .info-box {
+        background: #e3f2fd;
+        border-left: 4px solid #2196f3;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+    
+    .btn-save {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        padding: 12px 30px;
+        font-size: 16px;
+        font-weight: 600;
+        border-radius: 8px;
+        transition: all 0.3s;
+    }
+    
+    .btn-save:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+    }
+    
+    .document-link {
+        display: flex;
+        align-items: center;
+        padding: 10px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        margin-bottom: 10px;
+        transition: all 0.3s;
+    }
+    
+    .document-link:hover {
+        background: #e9ecef;
+        transform: translateX(5px);
+    }
+    
+    .document-link i {
+        font-size: 24px;
+        margin-right: 10px;
+        color: #dc3545;
+    }
+    
+    .document-link a {
+        text-decoration: none;
+        color: #333;
+        flex: 1;
+    }
+    
+    .document-link a:hover {
+        color: #667eea;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-container">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="card profile-card">
+                    <div class="card-header-custom">
+                        <i class="bi bi-person-circle" style="font-size: 48px;"></i>
+                        <h5 class="mt-2">{{ member.company_name }}</h5>
+                        <p class="mb-0 small">{{ member.email }}</p>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="text-center mb-3">
+                            <span class="status-badge status-{{ member.status }}">
+                                {% if member.status == 'pending' %}
+                                    <i class="bi bi-clock-history"></i> На модерации
+                                {% elif member.status == 'active' %}
+                                    <i class="bi bi-check-circle"></i> Активен
+                                {% else %}
+                                    <i class="bi bi-ban"></i> Заблокирован
+                                {% endif %}
+                            </span>
+                        </div>
+                        
+                        <hr>
+                        
+                        <div class="mb-3">
+                            <small class="text-muted">Категория членства</small>
+                            <p class="mb-0 fw-bold">{{ member.get_membership_category_display }}</p>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <small class="text-muted">Дата регистрации</small>
+                            <p class="mb-0">{{ member.created_at|date:"d.m.Y H:i" }}</p>
+                        </div>
+                        
+                        {% if member.next_payment_date %}
+                            <div class="mb-3">
+                                <small class="text-muted">Дата следующего платежа</small>
+                                <p class="mb-0">{{ member.next_payment_date|date:"d.m.Y" }}</p>
+                            </div>
+                        {% endif %}
+                        
+                        <hr>
+                        
+                        <div class="d-grid gap-2">
+                            <form method="post" action="{% url 'accounts:logout' %}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-danger w-100">
+                                    <i class="bi bi-box-arrow-right"></i> Выйти
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-8">
+                <div class="card profile-card">
+                    <div class="card-header-custom">
+                        <h5 class="mb-0"><i class="bi bi-pencil-square"></i> Редактирование профиля</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        {% if messages %}
+                            {% for message in messages %}
+                                <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                        
+                        {% if member.status == 'pending' %}
+                            <div class="info-box">
+                                <i class="bi bi-info-circle"></i>
+                                <strong>Ваша заявка на модерации</strong><br>
+                                Мы рассматриваем вашу заявку. О результате вы получите уведомление на email.
+                                Пока модерация не пройдена, редактирование данных недоступно.
+                            </div>
+                            
+                            <div class="alert alert-warning">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                Для ускорения процесса проверки вы можете загрузить необходимые документы.
+                            </div>
+                        {% elif member.status == 'active' %}
+                            <form method="post" enctype="multipart/form-data">
+                                {% csrf_token %}
+                                
+                                <div class="row">
+                                    <div class="col-12 mb-3">
+                                        <label class="form-label fw-bold">Название организации</label>
+                                        <input type="text" name="company_name" class="form-control" value="{{ member.company_name }}" required>
+                                    </div>
+                                    
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold">Email</label>
+                                        <input type="email" class="form-control" value="{{ member.email }}" disabled>
+                                        <div class="form-text">Email нельзя изменить</div>
+                                    </div>
+                                    
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold">Телефон</label>
+                                        <input type="text" name="phone" class="form-control" value="{{ member.phone }}" required>
+                                    </div>
+                                    
+                                    <div class="col-12 mb-3">
+                                        <label class="form-label fw-bold">Юридический адрес</label>
+                                        <textarea name="legal_address" class="form-control" rows="2" required>{{ member.legal_address }}</textarea>
+                                    </div>
+                                    
+                                    <div class="col-12 mb-3">
+                                        <label class="form-label fw-bold">Фактический адрес</label>
+                                        <textarea name="actual_address" class="form-control" rows="2">{{ member.actual_address|default:'' }}</textarea>
+                                    </div>
+                                    
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold">ФИО руководителя</label>
+                                        <input type="text" name="director_fullname" class="form-control" value="{{ member.director_fullname }}" required>
+                                    </div>
+                                    
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold">ИНН</label>
+                                        <input type="text" class="form-control" value="{{ member.inn }}" disabled>
+                                    </div>
+                                </div>
+                                
+                                <button type="submit" class="btn btn-save text-white">
+                                    <i class="bi bi-save"></i> Сохранить изменения
+                                </button>
+                            </form>
+                        {% else %}
+                            <div class="alert alert-danger">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                Ваш аккаунт заблокирован. Для выяснения причин обратитесь к администратору.
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Блок документов -->
+                <div class="card profile-card mt-4">
+                    <div class="card-header-custom">
+                        <h5 class="mb-0"><i class="bi bi-files"></i> Загруженные документы</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        {% if member.charter_document %}
+                            <div class="document-link">
+                                <i class="bi bi-file-earmark-pdf"></i>
+                                <a href="{{ member.charter_document.url }}" target="_blank">
+                                    Устав организации
+                                </a>
+                                <small class="text-muted">{{ member.charter_document.size|filesizeformat }}</small>
+                            </div>
+                        {% endif %}
+                        
+                        {% if member.ogrn_document %}
+                            <div class="document-link">
+                                <i class="bi bi-file-earmark-pdf"></i>
+                                <a href="{{ member.ogrn_document.url }}" target="_blank">
+                                    Свидетельство ОГРН
+                                </a>
+                                <small class="text-muted">{{ member.ogrn_document.size|filesizeformat }}</small>
+                            </div>
+                        {% endif %}
+                        
+                        {% if member.inn_document %}
+                            <div class="document-link">
+                                <i class="bi bi-file-earmark-pdf"></i>
+                                <a href="{{ member.inn_document.url }}" target="_blank">
+                                    Свидетельство ИНН
+                                </a>
+                                <small class="text-muted">{{ member.inn_document.size|filesizeformat }}</small>
+                            </div>
+                        {% endif %}
+                        
+                        {% if member.additional_document %}
+                            <div class="document-link">
+                                <i class="bi bi-file-earmark-pdf"></i>
+                                <a href="{{ member.additional_document.url }}" target="_blank">
+                                    Дополнительный документ
+                                </a>
+                                <small class="text-muted">{{ member.additional_document.size|filesizeformat }}</small>
+                            </div>
+                        {% endif %}
+                        
+                        {% if not member.charter_document and not member.ogrn_document and not member.inn_document %}
+                            <div class="text-center py-4">
+                                <i class="bi bi-file-earmark-text" style="font-size: 48px; color: #ccc;"></i>
+                                <p class="text-muted mt-2">Документы не загружены</p>
+                                {% if member.status == 'pending' %}
+                                    <small class="text-muted">Вы можете загрузить документы после прохождения модерации</small>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

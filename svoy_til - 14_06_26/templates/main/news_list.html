@@ -1,0 +1,242 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Новости - Свой Тыл{% endblock %}
+
+{% block extra_css %}
+<style>
+    .news-header {
+        background: url('{% static "images/header-bg-desktop.jpg" %}') center/cover no-repeat;
+        color: #333;
+        padding: 60px 0;
+        margin-bottom: 40px;
+    }
+    .news-header h1 {
+        color: #1a1a2e;
+    }
+    
+    .news-header p {
+        color: #444;
+    }
+    
+    .news-card {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        margin-bottom: 30px;
+        transition: transform 0.3s;
+        cursor: pointer;
+        overflow: hidden;
+    }
+    
+    .news-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+    }
+    
+    .news-date {
+        color: #667eea;
+        font-size: 14px;
+        margin-bottom: 10px;
+    }
+    
+    .news-title {
+        font-size: 24px;
+        font-weight: 600;
+        margin-bottom: 15px;
+    }
+    
+    .news-title a {
+        color: #333;
+        text-decoration: none;
+    }
+    
+    .news-title a:hover {
+        color: #667eea;
+    }
+    
+    .news-excerpt {
+        color: #666;
+        line-height: 1.6;
+    }
+    
+    .read-more {
+        color: #667eea;
+        text-decoration: none;
+        font-weight: 500;
+        display: inline-block;
+        margin-top: 10px;
+    }
+    
+    .read-more:hover {
+        color: #764ba2;
+    }
+    
+    .news-image-preview {
+        height: 200px;
+        width: 100%;
+        object-fit: cover;
+    }
+    
+    .video-badge {
+        position: absolute;
+        bottom: 10px;
+        right: 10px;
+        background: rgba(0,0,0,0.7);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+    
+    .image-container {
+        position: relative;
+        height: 100%;
+        display: flex;
+    }
+    
+    .image-container img {
+        height: 100%;
+        object-fit: cover;
+    }
+    
+    .pagination {
+        margin-top: 30px;
+    }
+    
+    .page-link {
+        color: #667eea;
+        border-radius: 8px;
+        margin: 0 3px;
+    }
+    
+    .page-item.active .page-link {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-color: #667eea;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="news-header">
+    <div class="container">
+        <h1 class="display-4 fw-bold">Новости ассоциации</h1>
+        <p class="lead">Будьте в курсе последних событий и новостей</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row">
+        <div class="col-lg-10 mx-auto">
+            {% for news_item in news %}
+                <div class="card news-card" data-url="{% url 'news_detail' news_item.id %}">
+                    <div class="row g-0">
+                        {% if news_item.image %}
+                            <div class="col-md-4">
+                                <div class="image-container">
+                                    <img src="{{ news_item.image.url }}" alt="{{ news_item.title }}" class="news-image-preview">
+                                    {% if news_item.vk_video_url or news_item.rutube_url %}
+                                        <div class="video-badge">
+                                            <i class="bi bi-play-circle"></i> Видео
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-8">
+                                <div class="card-body p-4">
+                                    <div class="news-date">
+                                        <i class="bi bi-calendar3"></i> {{ news_item.published_at|date:"d.m.Y H:i" }}
+                                    </div>
+                                    <h2 class="news-title">{{ news_item.title }}</h2>
+                                    <div class="news-excerpt">
+                                        {{ news_item.content|truncatewords:40|safe }}
+                                    </div>
+                                    <span class="read-more">
+                                        Читать далее <i class="bi bi-arrow-right"></i>
+                                    </span>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="col-12">
+                                <div class="card-body p-4">
+                                    {% if news_item.vk_video_url or news_item.rutube_url %}
+                                        <div class="mb-2">
+                                            <span class="badge bg-danger">
+                                                <i class="bi bi-play-circle"></i> Видео
+                                            </span>
+                                        </div>
+                                    {% endif %}
+                                    <div class="news-date">
+                                        <i class="bi bi-calendar3"></i> {{ news_item.published_at|date:"d.m.Y H:i" }}
+                                    </div>
+                                    <h2 class="news-title">{{ news_item.title }}</h2>
+                                    <div class="news-excerpt">
+                                        {{ news_item.content|truncatewords:40|safe }}
+                                    </div>
+                                    <span class="read-more">
+                                        Читать далее <i class="bi bi-arrow-right"></i>
+                                    </span>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% empty %}
+                <div class="alert alert-info text-center">
+                    <i class="bi bi-info-circle"></i> Новостей пока нет
+                </div>
+            {% endfor %}
+            
+            <!-- Пагинация -->
+            {% if news.has_other_pages %}
+                <nav aria-label="Page navigation">
+                    <ul class="pagination justify-content-center">
+                        {% if news.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ news.previous_page_number }}">
+                                    <i class="bi bi-chevron-left"></i> Назад
+                                </a>
+                            </li>
+                        {% endif %}
+                        
+                        {% for num in news.paginator.page_range %}
+                            {% if news.number == num %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ num }}</span>
+                                </li>
+                            {% else %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if news.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ news.next_page_number }}">
+                                    Вперед <i class="bi bi-chevron-right"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script{% if request.csp_nonce %} nonce="{{ request.csp_nonce }}"{% endif %}>
+    // Делаем карточки кликабельными
+    document.querySelectorAll('.news-card').forEach(card => {
+        card.addEventListener('click', function(e) {
+            // Если клик по ссылке "Читать далее" - не переходим по карточке
+            if (e.target.closest('.read-more')) {
+                return;
+            }
+            window.location.href = this.dataset.url;
+        });
+        card.style.cursor = 'pointer';
+    });
+</script>
+{% endblock %}

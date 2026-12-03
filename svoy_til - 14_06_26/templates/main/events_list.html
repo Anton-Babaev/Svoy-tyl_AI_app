@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Мероприятия - Свой Тыл{% endblock %}
+
+{% block extra_css %}
+<style>
+    .events-header {
+        background: url('{% static "images/header-bg-desktop.jpg" %}') center/cover no-repeat;
+        color: #333;
+        padding: 60px 0;
+        margin-bottom: 40px;
+    }
+    
+    .events-header h1 {
+        color: #1a1a2e;
+    }
+    
+    .events-header p {
+        color: #444;
+    }
+    
+    .card {
+        transition: transform 0.3s;
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+    
+    .card[data-url] {
+        cursor: pointer;
+    }
+    
+    .card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .card .card-body {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .card .card-body .card-text {
+        flex: 1 1 auto;
+    }
+    
+    .card .card-body .btn,
+    .card .card-body .small {
+        margin-top: auto;
+    }
+    
+    .card-img-top {
+        height: 200px;
+        object-fit: cover;
+        border-radius: 12px 12px 0 0;
+        flex-shrink: 0;
+    }
+    
+    .card-title {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    
+    .event-status-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .event-status-badge.registration-open {
+        background: #d4edda;
+        color: #155724;
+    }
+    
+    .event-status-badge.registration-closed {
+        background: #f8d7da;
+        color: #721c24;
+    }
+    
+    .event-dates {
+        font-size: 13px;
+        color: #6c757d;
+        margin-top: 8px;
+    }
+    
+    .pagination {
+        margin-top: 30px;
+    }
+    
+    .page-link {
+        color: #667eea;
+        border-radius: 8px;
+        margin: 0 3px;
+    }
+    
+    .page-item.active .page-link {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-color: #667eea;
+        color: white;
+    }
+    
+    .row {
+        display: flex;
+        flex-wrap: wrap;
+    }
+    
+    .row > [class*='col-'] {
+        display: flex;
+    }
+    
+    @media (max-width: 768px) {
+        .card-img-top {
+            height: 160px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="events-header">
+    <div class="container">
+        <h1 class="display-4 fw-bold">Мероприятия</h1>
+        <p class="lead">Участвуйте в мероприятиях ассоциации</p>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <!-- Предстоящие мероприятия -->
+    <h2 class="mb-4">Предстоящие мероприятия</h2>
+    {% if upcoming_events %}
+        <div class="row">
+            {% for event in upcoming_events %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card h-100 shadow-sm" data-url="{% url 'event_detail' event.id %}">
+                        {% if event.image %}
+                            <img src="{{ event.image.url }}" class="card-img-top" alt="{{ event.title }}">
+                        {% else %}
+                            <div class="card-img-top" style="height: 200px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px 12px 0 0;"></div>
+                        {% endif %}
+                        <div class="card-body">
+                            <div class="mb-2">
+                                <span class="event-status-badge registration-open">
+                                    <i class="bi bi-calendar-event"></i> Предстоящее
+                                </span>
+                            </div>
+                            <h5 class="card-title">{{ event.title }}</h5>
+                            <p class="card-text text-muted">{{ event.short_description|truncatewords:20 }}</p>
+                            <p class="card-text small event-dates">
+                                <i class="bi bi-calendar3"></i> 
+                                {{ event.start_date|date:"d.m.Y H:i" }} - 
+                                {{ event.end_date|date:"H:i" }}
+                            </p>
+                            <p class="card-text small text-muted">
+                                <i class="bi bi-geo-alt"></i> {{ event.location }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        
+        <!-- Пагинация предстоящих -->
+        {% if upcoming_events.has_other_pages %}
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if upcoming_events.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?upcoming_page={{ upcoming_events.previous_page_number }}">
+                                <i class="bi bi-chevron-left"></i> Назад
+                            </a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for num in upcoming_events.paginator.page_range %}
+                        {% if upcoming_events.number == num %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ num }}</span>
+                            </li>
+                        {% else %}
+                            <li class="page-item">
+                                <a class="page-link" href="?upcoming_page={{ num }}">{{ num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if upcoming_events.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?upcoming_page={{ upcoming_events.next_page_number }}">
+                                Вперед <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="alert alert-info text-center">
+            <i class="bi bi-calendar2-week"></i> На данный момент нет предстоящих мероприятий
+        </div>
+    {% endif %}
+
+    <!-- Прошедшие мероприятия -->
+    {% if past_events %}
+        <hr class="my-5">
+        <h2 class="mb-4">Прошедшие мероприятия</h2>
+        <div class="row">
+            {% for event in past_events %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card h-100 shadow-sm" data-url="{% url 'event_detail' event.id %}">
+                        {% if event.image %}
+                            <img src="{{ event.image.url }}" class="card-img-top" alt="{{ event.title }}" style="opacity: 0.7;">
+                        {% else %}
+                            <div class="card-img-top" style="height: 200px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px 12px 0 0; opacity: 0.7;"></div>
+                        {% endif %}
+                        <div class="card-body">
+                            <div class="mb-2">
+                                <span class="event-status-badge registration-closed">
+                                    <i class="bi bi-clock-history"></i> Завершено
+                                </span>
+                            </div>
+                            <h5 class="card-title">{{ event.title }}</h5>
+                            <p class="card-text text-muted">{{ event.short_description|truncatewords:20 }}</p>
+                            <p class="card-text small event-dates">
+                                <i class="bi bi-calendar3"></i> 
+                                {{ event.start_date|date:"d.m.Y H:i" }}
+                            </p>
+                            <p class="card-text small text-muted">
+                                <i class="bi bi-geo-alt"></i> {{ event.location }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        
+        <!-- Пагинация прошедших -->
+        {% if past_events.has_other_pages %}
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if past_events.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?past_page={{ past_events.previous_page_number }}">
+                                <i class="bi bi-chevron-left"></i> Назад
+                            </a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for num in past_events.paginator.page_range %}
+                        {% if past_events.number == num %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ num }}</span>
+                            </li>
+                        {% else %}
+                            <li class="page-item">
+                                <a class="page-link" href="?past_page={{ num }}">{{ num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if past_events.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?past_page={{ past_events.next_page_number }}">
+                                Вперед <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    {% endif %}
+</div>
+
+<script{% if request.csp_nonce %} nonce="{{ request.csp_nonce }}"{% endif %}>
+    // Делаем карточки кликабельными
+    document.querySelectorAll('.card[data-url]').forEach(card => {
+        card.addEventListener('click', function(e) {
+            window.location.href = this.dataset.url;
+        });
+        card.style.cursor = 'pointer';
+    });
+</script>
+{% endblock %}

@@ -48,6 +48,11 @@ private const val OFFSET = "offset"
 
 private val DeltaKey = ActionParameters.Key<Int>("delta")
 
+private object EventCache {
+    @Volatile var days: Set<String> = emptySet()
+    @Volatile var timestamp: Long = 0L
+}
+
 // Тёмная тема (как в Google Календаре)
 private val BG = Color(0xFF1C1B1F)
 private val CELL = Color(0xFF36323F)
@@ -64,8 +69,11 @@ class NavCallback : ActionCallback {
         val delta = parameters[DeltaKey] ?: 0
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.edit().putInt(OFFSET, prefs.getInt(OFFSET, 0) + delta).commit()
-        // Обновляем все инстансы виджета сразу (месяц глобальный в SharedPreferences)
-        CalendarWidget().updateAll(context)
+        // Обновляем в отдельном диспетчере — иначе update из action-колбэка
+        // в Glance 1.1.x может не перерисовать виджет.
+        withContext(Dispatchers.Default) {
+            CalendarWidget().updateAll(context)
+        }
     }
 }
 
@@ -82,10 +90,19 @@ class CalendarWidget : GlanceAppWidget() {
     }
 
     private suspend fun fetchEventDays(context: Context): Set<String> {
+        // Кэшируем точки событий на 10 минут, чтобы переключение месяца
+        // не блокировалось сетевым запросом (иначе стрелки «не срабатывают»).
+        val now = System.currentTimeMillis()
+        if (now - EventCache.timestamp < 10 * 60 * 1000L) {
+            return EventCache.days
+        }
         return try {
             ApiClient.init { TokenStore(context).token }
             val events = withContext(Dispatchers.IO) { ApiClient.api.upcoming("month") }
-            events.map { it.startAt.take(10) }.toSet()
+            val days = events.map { it.startAt.take(10) }.toSet()
+            EventCache.days = days
+            EventCache.timestamp = now
+            days
         } catch (e: Exception) {
             emptySet()
         }

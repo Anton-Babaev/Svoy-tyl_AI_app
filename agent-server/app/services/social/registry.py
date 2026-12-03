@@ -67,6 +67,8 @@ def publish_post(db: Session, post: NewsPost, only_targets: set[str] | None = No
 
     # Байты обложки (для прикрепления к посту в соцсетях)
     photo_bytes = _cover_bytes(db, post)
+    # Байты галереи (для публикации на сайт)
+    gallery_bytes = _gallery_bytes(db, post)
 
     targets = [
         t for t in (post.targets or []) if only_targets is None or t in only_targets
@@ -84,6 +86,7 @@ def publish_post(db: Session, post: NewsPost, only_targets: set[str] | None = No
                     post.title, post.body,
                     image_url=post.image_url,
                     photo_bytes=photo_bytes,
+                    gallery=gallery_bytes,
                     vk_video_url=post.vk_video_url,
                     rutube_iframe=post.rutube_iframe,
                 )
@@ -123,3 +126,21 @@ def _cover_bytes(db: Session, post: NewsPost) -> bytes | None:
             return f.read()
     except OSError:
         return None
+
+
+def _gallery_bytes(db: Session, post: NewsPost) -> list[bytes]:
+    """Читает байты всех изображений галереи (is_cover=False), по порядку."""
+    images = (
+        db.query(NewsImage)
+        .filter(NewsImage.news_id == post.id, NewsImage.is_cover.is_(False))
+        .order_by(NewsImage.order)
+        .all()
+    )
+    result: list[bytes] = []
+    for img in images:
+        try:
+            with open(img.file_path, "rb") as f:
+                result.append(f.read())
+        except OSError:
+            continue
+    return result

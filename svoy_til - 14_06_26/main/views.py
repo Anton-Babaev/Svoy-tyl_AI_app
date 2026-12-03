@@ -9,7 +9,6 @@ from main.models import News, Project, SupportMeasure, Event, TeamMember
 logger = logging.getLogger(__name__)
 
 
-@cache_page(60 * 15)  # Кеширование на 15 минут
 def home(request):
     """Главная страница"""
 

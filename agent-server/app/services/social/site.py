@@ -18,12 +18,16 @@ class SitePublisher(SocialPublisher):
         body: str,
         image_url: str | None = None,
         photo_bytes: bytes | None = None,
+        gallery: list[bytes] | None = None,
         vk_video_url: str | None = None,
         rutube_iframe: str | None = None,
     ) -> dict:
-        files: dict = {}
+        files: list = []
         if photo_bytes:
-            files["cover_image"] = ("cover.jpg", photo_bytes, "image/jpeg")
+            files.append(("cover_image", ("cover.jpg", photo_bytes, "image/jpeg")))
+        if gallery:
+            for i, data in enumerate(gallery):
+                files.append(("images", (f"gallery_{i}.jpg", data, "image/jpeg")))
         form = {"title": title, "content": body}
         if vk_video_url:
             form["vk_video_url"] = vk_video_url

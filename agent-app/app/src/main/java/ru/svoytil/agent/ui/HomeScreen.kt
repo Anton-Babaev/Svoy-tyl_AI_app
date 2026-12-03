@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -89,6 +90,7 @@ fun HomeScreen(tokenStore: TokenStore, openEventId: Long = -1L) {
 @Composable
 private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) -> Unit) {
     var pendingCount by remember { mutableStateOf(0) }
+    var showAddDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         try {
@@ -137,18 +139,15 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
 
         SectionDivider()
 
-        // Добавить на сайт
-        Text(
-            "Добавить на сайт",
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
-        )
+        // Добавить на сайт (кнопка с выбором типа)
         Column(Modifier.padding(horizontal = 16.dp)) {
-            AddSiteButton("Новость") { onManualCreate("news") }
-            AddSiteButton("Мероприятие") { onManualCreate("event") }
-            AddSiteButton("Мера поддержки") { onManualCreate("measure") }
-            AddSiteButton("Сотрудник") { onManualCreate("employee") }
-            AddSiteButton("Ключевой партнёр") { onManualCreate("partner") }
+            Button(
+                onClick = { showAddDialog = true },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = LogoBlue),
+            ) {
+                Text("Добавить на сайт")
+            }
         }
 
         SectionDivider()
@@ -178,6 +177,33 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
         }
 
         Spacer(Modifier.height(24.dp))
+    }
+
+    if (showAddDialog) {
+        AlertDialog(
+            onDismissRequest = { showAddDialog = false },
+            title = { Text("Что добавить на сайт?") },
+            text = {
+                Column {
+                    val options = listOf(
+                        "news" to "Новость",
+                        "event" to "Мероприятие",
+                        "measure" to "Мера поддержки",
+                        "employee" to "Сотрудник",
+                        "partner" to "Ключевой партнёр",
+                    )
+                    options.forEach { (type, label) ->
+                        TextButton(
+                            onClick = { showAddDialog = false; onManualCreate(type) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(label, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+        )
     }
 }
 

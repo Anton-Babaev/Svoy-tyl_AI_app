@@ -136,7 +136,7 @@
                             <div class="col-md-4">
                                 <div class="image-container">
                                     <img src="{{ news_item.image.url }}" alt="{{ news_item.title }}" class="news-image-preview">
-                                    {% if news_item.vk_video_url or news_item.rutube_url %}
+                                    {% if news_item.rutube_iframe %}
                                         <div class="video-badge">
                                             <i class="bi bi-play-circle"></i> Видео
                                         </div>
@@ -160,7 +160,7 @@
                         {% else %}
                             <div class="col-12">
                                 <div class="card-body p-4">
-                                    {% if news_item.vk_video_url or news_item.rutube_url %}
+                                    {% if news_item.rutube_iframe %}
                                         <div class="mb-2">
                                             <span class="badge bg-danger">
                                                 <i class="bi bi-play-circle"></i> Видео

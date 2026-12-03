@@ -37,9 +37,9 @@ class NewsAdmin(admin.ModelAdmin):
             'description': 'Загрузите изображение для новости (оптимальный размер: 800x600px)'
         }),
         ('Видео', {
-            'fields': ('vk_video_url', 'rutube_iframe'),
+            'fields': ('rutube_iframe',),
             'classes': ('collapse',),
-            'description': 'Для VK: вставьте ссылку на видео. Для Rutube: скопируйте полный iframe код (Поделиться → Код для вставки)'
+            'description': 'Для Rutube: скопируйте полный iframe код (Поделиться → Код для вставки) или вставьте ссылку на видео'
         }),
     )
 

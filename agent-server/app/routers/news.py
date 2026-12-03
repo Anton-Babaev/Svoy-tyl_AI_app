@@ -167,6 +167,24 @@ def reject_news(
     return news_service.set_status(db, post, "rejected")
 
 
+@router.delete("/{news_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_news(
+    news_id: int,
+    device: Device = Depends(get_current_device),
+    db: Session = Depends(get_db),
+) -> None:
+    """Удаляет новость и файлы её изображений."""
+    post = _get_or_404(db, news_id)
+    for img in db.query(NewsImage).filter(NewsImage.news_id == news_id).all():
+        try:
+            Path(img.file_path).unlink(missing_ok=True)
+        except OSError:
+            pass
+    audit_log.info("news.delete news_id=%s device=%s(%s)", news_id, device.name, device.id)
+    db.delete(post)
+    db.commit()
+
+
 # ---------------------------------------------------------------------------
 # Фотографии новости (галерея, до 5)
 # ---------------------------------------------------------------------------

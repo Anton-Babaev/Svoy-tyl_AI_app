@@ -51,6 +51,7 @@ fun CalendarScreen(onCreate: (String) -> Unit) {
     var showCreateDialog by remember { mutableStateOf(false) }
     var events by remember { mutableStateOf<List<CalendarEventDto>>(emptyList()) }
     var siteEvents by remember { mutableStateOf<List<SiteEventDto>>(emptyList()) }
+    var upcoming by remember { mutableStateOf<List<CalendarEventDto>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -61,6 +62,7 @@ fun CalendarScreen(onCreate: (String) -> Unit) {
             val end = month.plusMonths(1).atDay(1).toString()
             events = withContext(Dispatchers.IO) { ApiClient.api.calendarRange(start, end) }
             siteEvents = withContext(Dispatchers.IO) { ApiClient.api.siteEvents() }
+            upcoming = withContext(Dispatchers.IO) { ApiClient.api.upcoming("week") }
             error = null
         } catch (e: Exception) {
             error = e.message
@@ -157,24 +159,27 @@ fun CalendarScreen(onCreate: (String) -> Unit) {
 
             Spacer(Modifier.height(12.dp))
 
-            // События выбранного дня
+            // События выбранного дня (или ближайшие дела, если день не выбран)
             val dayTitle = selectedDay?.let {
                 val weekday = it.dayOfWeek.getDisplayName(TextStyle.FULL, Locale("ru"))
                 "$weekday, ${it.dayOfMonth} " +
                     it.month.getDisplayName(TextStyle.FULL, Locale("ru")) + " " + it.year
-            } ?: "События дня"
+            } ?: "Ближайшие дела"
+            val visibleEvents = if (selectedDay != null) selectedEvents else upcoming
+            val visibleSiteEvents = if (selectedDay != null) selectedSiteEvents else emptyList()
+
             Text(dayTitle, style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
 
             when {
                 error != null -> Text("Ошибка: $error", color = MaterialTheme.colorScheme.error)
                 loading -> CircularProgressIndicator()
-                selectedEvents.isEmpty() && selectedSiteEvents.isEmpty() -> Text(
+                visibleEvents.isEmpty() && visibleSiteEvents.isEmpty() -> Text(
                     "Нет событий",
                     color = MaterialTheme.colorScheme.outline
                 )
                 else -> LazyColumn {
-                    items(selectedEvents) { event ->
+                    items(visibleEvents) { event ->
                         Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                             Column(Modifier.padding(12.dp)) {
                                 Text(event.title, style = MaterialTheme.typography.titleSmall)
@@ -183,7 +188,7 @@ fun CalendarScreen(onCreate: (String) -> Unit) {
                             }
                         }
                     }
-                    if (selectedSiteEvents.isNotEmpty()) {
+                    if (visibleSiteEvents.isNotEmpty()) {
                         item {
                             Text(
                                 "Мероприятия с сайта:",
@@ -193,7 +198,7 @@ fun CalendarScreen(onCreate: (String) -> Unit) {
                             )
                         }
                     }
-                    items(selectedSiteEvents) { event ->
+                    items(visibleSiteEvents) { event ->
                         Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                             Column(Modifier.padding(12.dp)) {
                                 Text("🌐 ${event.title}", style = MaterialTheme.typography.titleSmall)

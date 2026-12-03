@@ -93,7 +93,7 @@ fun ManualCreateScreen(type: String, onBack: () -> Unit, onNewsCreated: () -> Un
                                 shortText = shortText.trim().ifBlank { null },
                                 body = body.trim(),
                                 link = link.trim().ifBlank { null },
-                                vkVideoUrl = videoUrl.trim().ifBlank { null },
+                                rutubeIframe = videoUrl.trim().ifBlank { null },
                                 targets = buildList {
                                     if (toSite) add("site")
                                     if (toVk) add("vk")
@@ -179,7 +179,7 @@ fun ManualCreateScreen(type: String, onBack: () -> Unit, onNewsCreated: () -> Un
                 Spacer(Modifier.height(6.dp))
                 OutlinedTextField(link, { link = it }, Modifier.fillMaxWidth(), label = { Text("Ссылка (необязательно)") }, singleLine = true)
                 Spacer(Modifier.height(6.dp))
-                OutlinedTextField(videoUrl, { videoUrl = it }, Modifier.fillMaxWidth(), label = { Text("Видео-ссылка (VK, необязательно)") }, singleLine = true)
+                OutlinedTextField(videoUrl, { videoUrl = it }, Modifier.fillMaxWidth(), label = { Text("Видео-ссылка (Rutube)") }, singleLine = true)
                 Spacer(Modifier.height(6.dp))
                 Text("Куда публиковать:", style = MaterialTheme.typography.labelMedium)
                 Row(verticalAlignment = Alignment.CenterVertically) {

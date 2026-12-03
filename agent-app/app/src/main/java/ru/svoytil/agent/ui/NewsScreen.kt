@@ -97,21 +97,32 @@ fun NewsScreen() {
             Text("Требуют внимания", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
             attention!!.forEach { item ->
-                AttentionCard(item, onRetried = { reload() }, onError = { error = it })
+                AttentionCard(
+                    item,
+                    onRetried = { reload() },
+                    onDeleted = { reload() },
+                    onError = { error = it },
+                )
             }
         }
     }
 }
 
-/** Карточка новости со статусом partial/failed + кнопка повторной публикации. */
+/** Карточка новости со статусом partial/failed: детали ошибки, повтор, удаление. */
 @Composable
 private fun AttentionCard(
     item: NewsDto,
     onRetried: () -> Unit,
+    onDeleted: () -> Unit,
     onError: (String) -> Unit,
 ) {
     var busy by remember { mutableStateOf(false) }
+    var showDetails by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+
+    val failedTargets = item.publishedTargets
+        ?.filterValues { it is Map<*, *> && it["ok"] != true }
+        ?: emptyMap()
 
     Card(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         Column(Modifier.padding(12.dp)) {
@@ -121,6 +132,46 @@ private fun AttentionCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
+            Spacer(Modifier.height(8.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { showDetails = !showDetails }) {
+                    Text(if (showDetails) "Скрыть" else "В чём проблема")
+                }
+                OutlinedButton(
+                    enabled = !busy,
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            try {
+                                withContext(Dispatchers.IO) { ApiClient.api.deleteNews(item.id) }
+                                onDeleted()
+                            } catch (e: Exception) {
+                                onError(e.message ?: "Ошибка удаления")
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    },
+                ) { Text("Удалить") }
+            }
+
+            if (showDetails) {
+                Spacer(Modifier.height(6.dp))
+                if (failedTargets.isEmpty()) {
+                    Text("Деталей об ошибке нет", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    failedTargets.forEach { (target, info) ->
+                        val err = (info as? Map<*, *>)?.get("error")?.toString() ?: "неизвестная ошибка"
+                        Text(
+                            "$target: $err",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
+
             Spacer(Modifier.height(8.dp))
             Button(
                 enabled = !busy,
@@ -152,7 +203,7 @@ private fun NewsCard(
     var shortText by remember(item.id) { mutableStateOf(item.shortText ?: "") }
     var body by remember(item.id) { mutableStateOf(item.body) }
     var link by remember(item.id) { mutableStateOf(item.link ?: "") }
-    var videoUrl by remember(item.id) { mutableStateOf(item.vkVideoUrl ?: "") }
+    var videoUrl by remember(item.id) { mutableStateOf(item.rutubeIframe ?: "") }
     var images by remember(item.id) { mutableStateOf<List<NewsImageDto>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -232,7 +283,7 @@ private fun NewsCard(
                 value = videoUrl,
                 onValueChange = { videoUrl = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Видео-ссылка (VK, необязательно)") },
+                label = { Text("Видео-ссылка (Rutube)") },
                 singleLine = true,
             )
             Spacer(Modifier.height(8.dp))
@@ -304,7 +355,7 @@ private fun NewsCard(
                                             shortText = shortText.trim().ifBlank { null },
                                             body = body.trim(),
                                             link = link.trim().ifBlank { null },
-                                            vkVideoUrl = videoUrl.trim().ifBlank { null },
+                                            rutubeIframe = videoUrl.trim().ifBlank { null },
                                         ),
                                     )
                                 }

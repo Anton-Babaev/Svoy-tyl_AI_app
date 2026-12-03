@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
@@ -13,12 +15,13 @@ import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.background
+import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -29,6 +32,8 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.state.GlanceStateDefinition
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
@@ -43,10 +48,8 @@ import ru.svoytil.agent.MainActivity
 import ru.svoytil.agent.data.ApiClient
 import ru.svoytil.agent.data.TokenStore
 
-private const val PREFS = "widget_month"
-private const val OFFSET = "offset"
-
 private val DeltaKey = ActionParameters.Key<Int>("delta")
+private val OffsetKey = intPreferencesKey("offset")
 
 private object EventCache {
     @Volatile var days: Set<String> = emptySet()
@@ -63,29 +66,27 @@ private val PRIMARY = Color(0xFF9A82DB)
 private val DOT = Color(0xFF4CAF50)
 private val ON_PRIMARY = Color(0xFF1C1B1F)
 
-/** Кнопки ‹ ›: меняют отображаемый месяц и обновляют конкретный виджет. */
+/** Кнопки ‹ ›: меняют отображаемый месяц через state-API Glance. */
 class NavCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val delta = parameters[DeltaKey] ?: 0
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        prefs.edit().putInt(OFFSET, prefs.getInt(OFFSET, 0) + delta).commit()
-        // Glance: обновление виджета должно выполняться на главном потоке,
-        // а инстансы перебираем явно через GlanceAppWidgetManager.
-        withContext(Dispatchers.Main) {
-            val manager = GlanceAppWidgetManager(context)
-            manager.getGlanceIds(CalendarWidget::class.java).forEach { id ->
-                CalendarWidget().update(context, id)
+        updateAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId) { prefs ->
+            prefs.toMutablePreferences().apply {
+                this[OffsetKey] = (prefs[OffsetKey] ?: 0) + delta
             }
         }
+        CalendarWidget().update(context, glanceId)
     }
 }
 
 class CalendarWidget : GlanceAppWidget() {
 
+    override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val offset = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(OFFSET, 0)
         val eventDays = fetchEventDays(context)
         provideContent {
+            val offset = currentState<Preferences>()[OffsetKey] ?: 0
             GlanceTheme {
                 MonthContent(offset, eventDays)
             }
@@ -94,7 +95,7 @@ class CalendarWidget : GlanceAppWidget() {
 
     private suspend fun fetchEventDays(context: Context): Set<String> {
         // Кэшируем точки событий на 10 минут, чтобы переключение месяца
-        // не блокировалось сетевым запросом (иначе стрелки «не срабатывают»).
+        // не блокировалось сетевым запросом.
         val now = System.currentTimeMillis()
         if (now - EventCache.timestamp < 10 * 60 * 1000L) {
             return EventCache.days
@@ -177,7 +178,7 @@ class CalendarWidget : GlanceAppWidget() {
 
             Spacer(GlanceModifier.height(6.dp))
 
-            // Сетка 6x7 (табличный вид: фон ячеек + зазоры), заполняет остаток
+            // Сетка 6x7
             val first = month.atDay(1)
             val startOffset = first.dayOfWeek.value - 1 // понедельник = 0
             val daysInMonth = month.lengthOfMonth()

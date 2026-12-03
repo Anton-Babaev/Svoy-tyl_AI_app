@@ -171,22 +171,12 @@
                 <i class="bi bi-calendar3"></i> {{ news.published_at|date:"d.m.Y H:i" }}
             </div>
             
-            <!-- ВИДЕО ВКОНТАКТЕ (приоритет 1) -->
-            {% if news.vk_video_url %}
-                <div class="video-container">
-                    <iframe
-                        src="{{ news.get_vk_embed_url }}"
-                        frameborder="0"
-                        allow="autoplay; fullscreen; picture-in-picture"
-                        allowfullscreen>
-                    </iframe>
-                </div>
-            <!-- ВИДЕО RUTUBE (приоритет 2) -->
-            {% elif news.get_safe_rutube_iframe %}
+            <!-- ВИДЕО RUTUBE -->
+            {% if news.get_safe_rutube_iframe %}
                 <div class="video-container">
                     {{ news.get_safe_rutube_iframe|safe }}
                 </div>
-            <!-- ИЗОБРАЖЕНИЕ (приоритет 3) -->
+            <!-- ИЗОБРАЖЕНИЕ -->
             {% elif news.image %}
                 <div class="text-center">
                     <img src="{{ news.image.url }}" alt="{{ news.title }}" class="img-fluid news-image">

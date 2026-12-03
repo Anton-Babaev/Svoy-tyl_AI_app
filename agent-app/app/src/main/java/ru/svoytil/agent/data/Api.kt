@@ -4,6 +4,7 @@ import com.google.gson.annotations.SerializedName
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.PATCH
@@ -96,9 +97,10 @@ data class NewsDto(
     @SerializedName("short_text") val shortText: String?,
     @SerializedName("body") val body: String,
     @SerializedName("link") val link: String?,
-    @SerializedName("vk_video_url") val vkVideoUrl: String?,
+    @SerializedName("rutube_iframe") val rutubeIframe: String?,
     @SerializedName("status") val status: String,
     @SerializedName("targets") val targets: List<String>?,
+    @SerializedName("published_targets") val publishedTargets: Map<String, Any?>?,
     @SerializedName("created_at") val createdAt: String?,
 )
 
@@ -107,7 +109,7 @@ data class NewsUpdateRequest(
     @SerializedName("short_text") val shortText: String?,
     @SerializedName("body") val body: String,
     @SerializedName("link") val link: String?,
-    @SerializedName("vk_video_url") val vkVideoUrl: String?,
+    @SerializedName("rutube_iframe") val rutubeIframe: String?,
 )
 
 data class NewsImageDto(
@@ -122,7 +124,7 @@ data class NewsCreateRequest(
     @SerializedName("short_text") val shortText: String?,
     @SerializedName("body") val body: String,
     @SerializedName("link") val link: String?,
-    @SerializedName("vk_video_url") val vkVideoUrl: String?,
+    @SerializedName("rutube_iframe") val rutubeIframe: String?,
     @SerializedName("targets") val targets: List<String> = listOf("site"),
 )
 
@@ -193,6 +195,9 @@ interface AgentApi {
 
     @POST("news/{id}/retry")
     suspend fun retryNews(@Path("id") id: Long): NewsDto
+
+    @DELETE("news/{id}")
+    suspend fun deleteNews(@Path("id") id: Long): Any
 
     @POST("news/{id}/approve")
     suspend fun approveNews(@Path("id") id: Long): NewsDto

@@ -113,6 +113,25 @@ def test_upload_accepts_valid_png(client, auth_headers, session):
     assert r.json()["file_path"].endswith(".png")
 
 
+def test_rutube_url_normalized_to_iframe(session):
+    """/ссылка на Rutube оборачивается в iframe при создании новости."""
+    from app.services.news import create_news_post
+
+    post = create_news_post(session, title="x", body="y", rutube_iframe="https://rutube.ru/video/abc/")
+    assert "<iframe" in post.rutube_iframe
+    assert "https://rutube.ru/video/abc/" in post.rutube_iframe
+
+
+def test_delete_news(client, auth_headers, session):
+    """Новость можно удалить через DELETE /news/{id}."""
+    from app.services.news import create_news_post
+
+    post = create_news_post(session, title="Удалить", body="x", status="pending_approval")
+    r = client.delete(f"/news/{post.id}", headers=auth_headers)
+    assert r.status_code == 204
+    assert client.get(f"/news/{post.id}", headers=auth_headers).status_code == 404
+
+
 def test_attention_news(client, auth_headers, session):
     """/news/attention возвращает только partial/failed, без pending."""
     from app.services.news import create_news_post

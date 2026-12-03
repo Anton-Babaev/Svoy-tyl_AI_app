@@ -9,6 +9,23 @@ from sqlalchemy.orm import Session
 from ..models import NewsPost, utcnow
 
 
+def _normalize_rutube_iframe(value: str | None) -> str | None:
+    """Если передали ссылку на видео Rutube (не iframe-код) — оборачиваем в iframe."""
+    if not value:
+        return None
+    v = value.strip()
+    if not v:
+        return None
+    if "<iframe" in v:
+        return v
+    if v.startswith("http://") or v.startswith("https://"):
+        return (
+            f'<iframe src="{v}" width="720" height="405" '
+            'frameborder="0" allow="fullscreen" allowfullscreen></iframe>'
+        )
+    return v
+
+
 def create_news_post(
     db: Session,
     *,
@@ -31,7 +48,7 @@ def create_news_post(
         short_text=short_text,
         link=link,
         vk_video_url=vk_video_url,
-        rutube_iframe=rutube_iframe,
+        rutube_iframe=_normalize_rutube_iframe(rutube_iframe),
         status=status,
         targets=targets or ["site"],
         source_url=source_url,

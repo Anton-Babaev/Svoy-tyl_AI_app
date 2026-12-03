@@ -381,11 +381,12 @@ private fun DayCell(
             .clip(CircleShape)
             .background(bg)
             .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.TopCenter,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 dayNum.toString(),
+                modifier = Modifier.padding(top = 6.dp),
                 color = fg,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -393,7 +394,7 @@ private fun DayCell(
                 Text(
                     "!",
                     color = Color(0xFFE53935),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
                 )
             }

@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.sp
 import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -98,7 +99,7 @@ class MainActivity : ComponentActivity() {
                                 selected = tab == 2,
                                 onClick = { tab = 2 },
                                 icon = { Text("📰") },
-                                label = { Text("Согласование") },
+                                label = { Text("Согласование", maxLines = 1, fontSize = 11.sp) },
                             )
                             NavigationBarItem(
                                 selected = tab == 3,

@@ -1,6 +1,7 @@
 package ru.svoytil.agent.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -113,11 +115,6 @@ fun CalendarScreen(openEventId: Long = -1L) {
         }
     }
 
-    val importantDays = remember(events) {
-        events.filter { it.kind == "task" && it.importance == "high" }
-            .map { it.startAt.take(10) }
-            .toSet()
-    }
     val selectedEvents = remember(events, selectedDay) {
         val d = selectedDay?.toString()
         events.filter { d != null && it.startAt.take(10) == d }
@@ -184,12 +181,15 @@ fun CalendarScreen(openEventId: Long = -1L) {
                     for (d in 0 until 7) {
                         val dayNum = week * 7 + d - startOffset + 1
                         val date = if (dayNum in 1..daysInMonth) month.atDay(dayNum) else null
+                        val dayEvents = if (date != null) {
+                            events.filter { it.startAt.take(10) == date.toString() }
+                        } else emptyList()
                         DayCell(
                             dayNum = dayNum,
                             date = date,
                             isSelected = date == selectedDay,
                             isToday = date == today,
-                            hasImportant = date != null && date.toString() in importantDays,
+                            events = dayEvents,
                             onClick = { selectedDay = date },
                             modifier = Modifier.weight(1f),
                         )
@@ -357,12 +357,13 @@ private fun DayCell(
     date: LocalDate?,
     isSelected: Boolean,
     isToday: Boolean,
-    hasImportant: Boolean,
+    events: List<CalendarEventDto>,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val borderColor = Color(0xFFD8D5DE)
     if (date == null) {
-        Box(modifier = modifier.aspectRatio(1f))
+        Box(modifier = modifier.aspectRatio(1f).border(0.5.dp, borderColor))
         return
     }
     val bg = when {
@@ -378,24 +379,36 @@ private fun DayCell(
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .clip(CircleShape)
+            .border(0.5.dp, borderColor)
             .background(bg)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(2.dp),
+        ) {
             Text(
                 dayNum.toString(),
-                modifier = Modifier.padding(top = 6.dp),
                 color = fg,
                 style = MaterialTheme.typography.bodyMedium,
             )
-            if (hasImportant) {
+            events.take(2).forEach { ev ->
+                val color = if (ev.kind == "birthday") {
+                    Color(0xFFF9A825)
+                } else {
+                    when (ev.importance) {
+                        "medium" -> Color(0xFF43A047)
+                        "low" -> Color(0xFF1E88E5)
+                        else -> Color(0xFFE53935)
+                    }
+                }
                 Text(
-                    "!",
-                    color = Color(0xFFE53935),
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
+                    if (ev.kind == "birthday") "🎂" else ev.title.take(8),
+                    color = color,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

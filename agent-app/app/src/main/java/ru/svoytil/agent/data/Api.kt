@@ -180,6 +180,11 @@ data class ContentDraftCreateRequest(
     @SerializedName("payload") val payload: Map<String, Any?>,
 )
 
+data class ContentDraftUpdateRequest(
+    @SerializedName("title") val title: String? = null,
+    @SerializedName("payload") val payload: Map<String, Any?>? = null,
+)
+
 data class ContentDraftDto(
     @SerializedName("id") val id: Long,
     @SerializedName("content_type") val contentType: String?,
@@ -316,6 +321,9 @@ interface AgentApi {
 
     @POST("content/{id}/approve")
     suspend fun approveContentDraft(@Path("id") id: Long): ContentDraftDto
+
+    @PATCH("content/{id}")
+    suspend fun updateContentDraft(@Path("id") id: Long, @Body body: ContentDraftUpdateRequest): ContentDraftDto
 
     @POST("content/{id}/reject")
     suspend fun rejectContentDraft(@Path("id") id: Long): ContentDraftDto

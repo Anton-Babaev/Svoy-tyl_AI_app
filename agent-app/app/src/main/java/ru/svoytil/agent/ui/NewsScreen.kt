@@ -254,7 +254,7 @@ fun NewsCard(
                 onValueChange = { title = it },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Заголовок") },
-                singleLine = true,
+                minLines = 2,
             )
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(

@@ -166,6 +166,11 @@ class ContentDraftCreate(BaseModel):
     payload: dict = Field(default_factory=dict)
 
 
+class ContentDraftUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=255)
+    payload: dict | None = None
+
+
 # ---------------------------------------------------------------
 # Учётные записи соцсетей
 # ---------------------------------------------------------------

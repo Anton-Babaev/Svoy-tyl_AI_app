@@ -20,6 +20,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,6 +45,7 @@ import kotlinx.coroutines.withContext
 import ru.svoytil.agent.R
 import ru.svoytil.agent.data.ApiClient
 import ru.svoytil.agent.data.ContentDraftDto
+import ru.svoytil.agent.data.ContentDraftUpdateRequest
 import ru.svoytil.agent.data.NewsDto
 import ru.svoytil.agent.data.TokenStore
 
@@ -283,6 +286,7 @@ private fun ApprovalSection(onBack: () -> Unit) {
                     onChanged = { reload(); selectedNews = null },
                     onError = { error = it },
                 )
+                Spacer(Modifier.height(72.dp))
             }
         }
     }
@@ -301,11 +305,12 @@ private fun ApprovalSection(onBack: () -> Unit) {
                     .padding(16.dp)
             ) {
                 TextButton(onClick = { selectedDraft = null }) { Text("← Назад") }
-                ContentDraftCard(
+                ContentDraftEditCard(
                     selectedDraft!!,
                     onChanged = { reload(); selectedDraft = null },
                     onError = { error = it },
                 )
+                Spacer(Modifier.height(72.dp))
             }
         }
     }
@@ -360,6 +365,112 @@ private fun ContentSummaryCard(draft: ContentDraftDto, onClick: () -> Unit) {
             val s = draftSummary(draft.payload)
             if (s.isNotBlank()) {
                 Text(s, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+            }
+        }
+    }
+}
+
+/** Редактирование черновика контента перед публикацией. */
+@Composable
+private fun ContentDraftEditCard(
+    draft: ContentDraftDto,
+    onChanged: () -> Unit,
+    onError: (String) -> Unit,
+) {
+    val p = draft.payload.orEmpty()
+    var title by remember { mutableStateOf(draft.title ?: "") }
+    var description by remember { mutableStateOf(p["description"] as? String ?: "") }
+    var position by remember { mutableStateOf(p["position"] as? String ?: "") }
+    var website by remember { mutableStateOf(p["website"] as? String ?: "") }
+    var order by remember { mutableStateOf(p["order"] as? String ?: "") }
+    var shortDescription by remember { mutableStateOf(p["short_description"] as? String ?: "") }
+    var startDate by remember { mutableStateOf(p["start_date"] as? String ?: "") }
+    var endDate by remember { mutableStateOf(p["end_date"] as? String ?: "") }
+    var location by remember { mutableStateOf(p["location"] as? String ?: "") }
+    var address by remember { mutableStateOf(p["address"] as? String ?: "") }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    fun publish() {
+        val payload = draft.payload.orEmpty().toMutableMap()
+        payload["description"] = description.trim()
+        payload["position"] = position.trim()
+        payload["website"] = website.trim()
+        payload["order"] = order.trim()
+        payload["short_description"] = shortDescription.trim()
+        payload["start_date"] = startDate.trim()
+        payload["end_date"] = endDate.trim()
+        payload["location"] = location.trim()
+        payload["address"] = address.trim()
+        scope.launch {
+            busy = true
+            try {
+                withContext(Dispatchers.IO) {
+                    ApiClient.api.updateContentDraft(
+                        draft.id,
+                        ContentDraftUpdateRequest(title = title.trim(), payload = payload),
+                    )
+                    ApiClient.api.approveContentDraft(draft.id)
+                }
+                onChanged()
+            } catch (e: Exception) {
+                onError(e.message ?: "Ошибка публикации")
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun reject() {
+        scope.launch {
+            busy = true
+            try {
+                withContext(Dispatchers.IO) { ApiClient.api.rejectContentDraft(draft.id) }
+                onChanged()
+            } catch (e: Exception) {
+                onError(e.message ?: "Ошибка")
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Card(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Column(Modifier.padding(12.dp)) {
+            Text(contentTypeLabel(draft), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Заголовок") })
+
+            if (draft.contentType == "team") {
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(position, { position = it }, Modifier.fillMaxWidth(), label = { Text("Должность") }, singleLine = true)
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(website, { website = it }, Modifier.fillMaxWidth(), label = { Text("Ссылка на сайт") }, singleLine = true)
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(order, { order = it }, Modifier.fillMaxWidth(), label = { Text("Порядок отображения") }, singleLine = true)
+            } else if (draft.contentType == "event") {
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(shortDescription, { shortDescription = it }, Modifier.fillMaxWidth(), label = { Text("Краткое описание") }, minLines = 2)
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(startDate, { startDate = it }, Modifier.fillMaxWidth(), label = { Text("Начало") }, singleLine = true)
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(endDate, { endDate = it }, Modifier.fillMaxWidth(), label = { Text("Окончание") }, singleLine = true)
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(location, { location = it }, Modifier.fillMaxWidth(), label = { Text("Место") }, singleLine = true)
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(address, { address = it }, Modifier.fillMaxWidth(), label = { Text("Адрес") }, singleLine = true)
+            }
+
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text("Описание") }, minLines = 3)
+
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = { publish() }, enabled = !busy && title.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                if (busy) CircularProgressIndicator(Modifier.height(18.dp)) else Text("Опубликовать")
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { reject() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                Text("Отклонить", color = MaterialTheme.colorScheme.error)
             }
         }
     }

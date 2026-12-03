@@ -10,7 +10,7 @@ from ..config import get_settings
 from ..database import get_db
 from ..deps import get_current_device
 from ..models import ContentDraft, ContentDraftImage, Device
-from ..schemas import ContentDraftCreate, ContentDraftOut, NewsImageOut
+from ..schemas import ContentDraftCreate, ContentDraftOut, ContentDraftUpdate, NewsImageOut
 from ..services import site_publish
 from ..services.storage import save_uploaded_image
 
@@ -67,6 +67,25 @@ def create_draft(
         status="pending_approval",
     )
     db.add(draft)
+    db.commit()
+    db.refresh(draft)
+    return draft
+
+
+@router.patch("/{draft_id}", response_model=ContentDraftOut)
+def update_draft(
+    draft_id: int,
+    payload: ContentDraftUpdate,
+    device: Device = Depends(get_current_device),
+    db: Session = Depends(get_db),
+) -> ContentDraft:
+    draft = _get_or_404(db, draft_id)
+    if draft.status in ("published", "rejected"):
+        raise HTTPException(status_code=409, detail="Опубликованный/отклонённый черновик нельзя менять")
+    if payload.title is not None:
+        draft.title = payload.title
+    if payload.payload is not None:
+        draft.payload = payload.payload
     db.commit()
     db.refresh(draft)
     return draft

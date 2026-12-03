@@ -89,6 +89,44 @@ def test_retry_news_after_failure(client, auth_headers, session, monkeypatch):
     assert r2.json()["status"] == "published"
 
 
+def test_upload_rejects_non_image(client, auth_headers, session):
+    """Загрузка HTML/SVG должна быть отклонена (415) — защита от XSS через раздачу."""
+    post = _seed_pending(session)
+    r = client.post(
+        f"/news/{post.id}/images",
+        files={"file": ("evil.svg", b"<svg onload=alert(1)>", "image/svg+xml")},
+        headers=auth_headers,
+    )
+    assert r.status_code == 415, r.text
+
+
+def test_upload_accepts_valid_png(client, auth_headers, session):
+    """Корректная PNG-сигнатура принимается и сохраняется с расширением .png."""
+    post = _seed_pending(session)
+    png = b"\x89PNG\r\n\x1a\n" + b"fake-png-body"
+    r = client.post(
+        f"/news/{post.id}/images",
+        files={"file": ("a.png", png, "image/png")},
+        headers=auth_headers,
+    )
+    assert r.status_code == 201, r.text
+    assert r.json()["file_path"].endswith(".png")
+
+
+def test_upload_rejects_oversize(client, auth_headers, session, monkeypatch):
+    """Файл больше лимита отклоняется (413) ещё до разбора содержимого."""
+    from app.services import storage
+
+    monkeypatch.setattr(storage, "MAX_IMAGE_BYTES", 10)
+    post = _seed_pending(session)
+    r = client.post(
+        f"/news/{post.id}/images",
+        files={"file": ("big.png", b"\x89PNG\r\n\x1a\n" + b"x" * 64, "image/png")},
+        headers=auth_headers,
+    )
+    assert r.status_code == 413, r.text
+
+
 def test_reject_news_transitions_status(client, auth_headers, session):
     post = _seed_pending(session, title="Отклонить")
 

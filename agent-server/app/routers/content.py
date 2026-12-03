@@ -1,6 +1,5 @@
 """Эндпоинты черновиков контента (согласование + публикация + фото)."""
 
-import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
@@ -12,6 +11,7 @@ from ..deps import get_current_device
 from ..models import ContentDraft, ContentDraftImage, Device
 from ..schemas import ContentDraftCreate, ContentDraftOut, NewsImageOut
 from ..services import site_publish
+from ..services.storage import save_uploaded_image
 
 router = APIRouter(prefix="/content", tags=["content"])
 
@@ -135,11 +135,8 @@ async def upload_image(
         raise HTTPException(status_code=409, detail="Максимум 5 фото")
 
     upload_dir = Path(settings.NEWS_IMAGES_DIR)
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    ext = Path(file.filename or "").suffix.lower() or ".bin"
-    name = f"{uuid.uuid4().hex}{ext}"
+    name = await save_uploaded_image(file, upload_dir)
     dest = upload_dir / name
-    dest.write_bytes(await file.read())
 
     make_cover = is_cover or existing == 0
     img = ContentDraftImage(draft_id=draft_id, file_path=str(dest), is_cover=make_cover, order=existing + 1)

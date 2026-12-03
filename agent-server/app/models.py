@@ -155,3 +155,19 @@ class AgentCommand(Base):
     # received | executed | failed | pending_approval
     result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class Person(Base):
+    """Сохранённый контакт (личная CRM): человек и заметки о нём."""
+
+    __tablename__ = "people"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(255))
+    phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    photo_path: Mapped[str | None] = mapped_column(String(500), nullable=True)  # uploads/contacts/xxx.jpg
+    position: Mapped[str | None] = mapped_column(String(255), nullable=True)  # должность/роль
+    interests: Mapped[str | None] = mapped_column(Text, nullable=True)  # увлечения
+    agreements: Mapped[str | None] = mapped_column(Text, nullable=True)  # договорённости
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)

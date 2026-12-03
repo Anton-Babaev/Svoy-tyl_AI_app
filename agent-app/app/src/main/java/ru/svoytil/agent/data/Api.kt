@@ -77,6 +77,32 @@ data class SearchResultDto(
     @SerializedName("kind") val kind: String?,
 )
 
+data class PersonDto(
+    @SerializedName("id") val id: Long,
+    @SerializedName("name") val name: String,
+    @SerializedName("phone") val phone: String?,
+    @SerializedName("photo_path") val photoPath: String?,
+    @SerializedName("position") val position: String?,
+    @SerializedName("interests") val interests: String?,
+    @SerializedName("agreements") val agreements: String?,
+)
+
+data class PersonCreateRequest(
+    @SerializedName("name") val name: String,
+    @SerializedName("phone") val phone: String? = null,
+    @SerializedName("position") val position: String? = null,
+    @SerializedName("interests") val interests: String? = null,
+    @SerializedName("agreements") val agreements: String? = null,
+)
+
+data class PersonUpdateRequest(
+    @SerializedName("name") val name: String? = null,
+    @SerializedName("phone") val phone: String? = null,
+    @SerializedName("position") val position: String? = null,
+    @SerializedName("interests") val interests: String? = null,
+    @SerializedName("agreements") val agreements: String? = null,
+)
+
 data class DueAckRequest(
     @SerializedName("event_ids") val eventIds: List<Long>,
 )
@@ -188,6 +214,25 @@ interface AgentApi {
 
     @GET("search")
     suspend fun search(@Query("q") q: String): List<SearchResultDto>
+
+    @GET("people")
+    suspend fun people(): List<PersonDto>
+
+    @POST("people")
+    suspend fun createPerson(@Body body: PersonCreateRequest): PersonDto
+
+    @PATCH("people/{id}")
+    suspend fun updatePerson(@Path("id") id: Long, @Body body: PersonUpdateRequest): PersonDto
+
+    @DELETE("people/{id}")
+    suspend fun deletePerson(@Path("id") id: Long): Response<Unit>
+
+    @Multipart
+    @POST("people/{id}/photo")
+    suspend fun uploadPersonPhoto(
+        @Path("id") id: Long,
+        @Part file: MultipartBody.Part,
+    ): PersonDto
 
     @GET("calendar/site")
     suspend fun siteEvents(): List<SiteEventDto>

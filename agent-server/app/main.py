@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
 from .database import Base, engine
-from .routers import agent, app_meta, auth, calendar, contacts, content, health, news, search, social
+from .routers import agent, app_meta, auth, calendar, contacts, content, health, news, people, search, social
 
 
 @asynccontextmanager
@@ -42,6 +42,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(calendar.router)
     app.include_router(contacts.router)
+    app.include_router(people.router)
     app.include_router(search.router)
     app.include_router(news.router)
     app.include_router(content.router)
@@ -57,6 +58,11 @@ def create_app() -> FastAPI:
     apk_dir = Path(settings.APK_DIR).resolve()
     apk_dir.mkdir(parents=True, exist_ok=True)
     app.mount("/uploads/apk", StaticFiles(directory=str(apk_dir)), name="apk-uploads")
+
+    # Раздача фото контактов (личная CRM)
+    contacts_dir = Path(settings.CONTACTS_PHOTOS_DIR).resolve()
+    contacts_dir.mkdir(parents=True, exist_ok=True)
+    app.mount("/uploads/contacts", StaticFiles(directory=str(contacts_dir)), name="contacts-photos")
 
     return app
 

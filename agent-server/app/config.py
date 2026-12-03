@@ -45,11 +45,12 @@ class Settings(BaseSettings):
 
     # Хранение изображений новостей (галерея)
     NEWS_IMAGES_DIR: str = "./uploads/news"
+    CONTACTS_PHOTOS_DIR: str = "./uploads/contacts"
 
     # Автообновление приложения
     PUBLIC_BASE_URL: str = "https://agent.svoy-til.ru"
-    LATEST_APP_VERSION_CODE: int = 30
-    LATEST_APP_VERSION_NAME: str = "0.12.16"
+    LATEST_APP_VERSION_CODE: int = 31
+    LATEST_APP_VERSION_NAME: str = "0.12.17"
     APK_DIR: str = "./uploads/apk"
 
     # Публикация новостей на сайт «Свой тыл» (Фаза 3)

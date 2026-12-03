@@ -198,3 +198,31 @@ class AgentCommandOut(ORMModel):
     status: str
     result: dict | None
     created_at: datetime
+
+
+class PersonCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    phone: str | None = Field(default=None, max_length=50)
+    position: str | None = Field(default=None, max_length=255)
+    interests: str | None = None
+    agreements: str | None = None
+
+
+class PersonUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    phone: str | None = Field(default=None, max_length=50)
+    position: str | None = Field(default=None, max_length=255)
+    interests: str | None = None
+    agreements: str | None = None
+
+
+class PersonOut(ORMModel):
+    id: int
+    name: str
+    phone: str | None
+    photo_path: str | None
+    position: str | None
+    interests: str | None
+    agreements: str | None
+    created_at: datetime
+    updated_at: datetime

@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     DEEPSEEK_BASE_URL: str = "https://api.deepseek.com"
     DEEPSEEK_MODEL: str = "deepseek-chat"
 
+    # Персонализация системного промпта (не хардкодим PII в коде)
+    AGENT_USER_NAME: str = "Антон"
+
     # CORS
     CORS_ORIGINS: list[str] = ["*"]
 

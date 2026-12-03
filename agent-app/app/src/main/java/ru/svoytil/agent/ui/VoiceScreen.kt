@@ -213,5 +213,19 @@ private fun CommandPanel(seed: String = "", onManualCreate: (String) -> Unit) {
             shape = RoundedCornerShape(6.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9E9E9E)),
         ) { Text("Мера поддержки") }
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = { onManualCreate("employee") },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(6.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9E9E9E)),
+        ) { Text("Сотрудник") }
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = { onManualCreate("partner") },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(6.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9E9E9E)),
+        ) { Text("Ключевой партнёр") }
     }
 }

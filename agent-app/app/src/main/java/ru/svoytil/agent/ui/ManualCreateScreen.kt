@@ -45,6 +45,8 @@ private fun typeTitle(type: String): String = when (type) {
     "news" -> "Новость"
     "event" -> "Мероприятие"
     "measure" -> "Мера поддержки"
+    "employee" -> "Сотрудник"
+    "partner" -> "Ключевой партнёр"
     else -> "Создание"
 }
 
@@ -62,6 +64,9 @@ fun ManualCreateScreen(type: String, onBack: () -> Unit, onNewsCreated: () -> Un
     var endDate by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("") }
+    var position by remember { mutableStateOf("") }
+    var website by remember { mutableStateOf("") }
+    var order by remember { mutableStateOf("") }
 
     var toSite by remember { mutableStateOf(true) }
     var toVk by remember { mutableStateOf(false) }
@@ -112,6 +117,20 @@ fun ManualCreateScreen(type: String, onBack: () -> Unit, onNewsCreated: () -> Un
                                     "end_date" to endDate.trim(),
                                     "location" to location.trim(),
                                     "address" to address.trim(),
+                                ),
+                            )
+                        ).id
+                        "employee", "partner" -> ApiClient.api.createContentDraft(
+                            ContentDraftCreateRequest(
+                                contentType = "team",
+                                title = title.trim(),
+                                payload = mapOf(
+                                    "member_type" to type,
+                                    "full_name" to title.trim(),
+                                    "position" to position.trim(),
+                                    "description" to description.trim(),
+                                    "website" to website.trim(),
+                                    "order" to order.trim(),
                                 ),
                             )
                         ).id
@@ -208,6 +227,22 @@ fun ManualCreateScreen(type: String, onBack: () -> Unit, onNewsCreated: () -> Un
                 OutlinedTextField(location, { location = it }, Modifier.fillMaxWidth(), label = { Text("Место") }, singleLine = true)
                 Spacer(Modifier.height(6.dp))
                 OutlinedTextField(address, { address = it }, Modifier.fillMaxWidth(), label = { Text("Адрес (необязательно)") }, singleLine = true)
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = { photoPicker.launch("image/*") },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("📷 Фото (${photoUris.size}/5)") }
+            }
+            "employee", "partner" -> {
+                OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("ФИО") }, singleLine = true)
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(position, { position = it }, Modifier.fillMaxWidth(), label = { Text("Должность") }, singleLine = true)
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(description, { description = it }, Modifier.fillMaxWidth(), label = { Text("Описание") }, minLines = 3)
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(website, { website = it }, Modifier.fillMaxWidth(), label = { Text("Ссылка на сайт (необязательно)") }, singleLine = true)
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(order, { order = it }, Modifier.fillMaxWidth(), label = { Text("Порядок отображения (цифра)") }, singleLine = true)
                 Spacer(Modifier.height(6.dp))
                 OutlinedButton(
                     onClick = { photoPicker.launch("image/*") },

@@ -310,7 +310,7 @@ private fun ApprovalSection(onBack: () -> Unit) {
     if (selectedNews != null) {
         Dialog(
             onDismissRequest = { selectedNews = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
             Column(
                 Modifier
@@ -318,6 +318,7 @@ private fun ApprovalSection(onBack: () -> Unit) {
                     .background(Color(0xFF1C1B1F))
                     .navigationBarsPadding()
                     .background(Color(0xFFE1ECED))
+                    .statusBarsPadding()
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp)
             ) {
@@ -335,7 +336,7 @@ private fun ApprovalSection(onBack: () -> Unit) {
     if (selectedDraft != null) {
         Dialog(
             onDismissRequest = { selectedDraft = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
             Column(
                 Modifier
@@ -343,6 +344,7 @@ private fun ApprovalSection(onBack: () -> Unit) {
                     .background(Color(0xFF1C1B1F))
                     .navigationBarsPadding()
                     .background(Color(0xFFE1ECED))
+                    .statusBarsPadding()
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp)
             ) {

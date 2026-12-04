@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     CONTACTS_PHOTOS_DIR: str = "./uploads/contacts"
     # Модель Vosk для офлайн wake-word (скачивается приложением)
     MODELS_DIR: str = "./uploads/models"
+    # Документы голосового помощника (загрузка/выгрузка файлов)
+    DOCUMENTS_DIR: str = "./uploads/documents"
 
     # Автообновление приложения
     PUBLIC_BASE_URL: str = "https://agent.svoy-til.ru"

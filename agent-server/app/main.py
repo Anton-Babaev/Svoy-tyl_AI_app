@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
 from .database import Base, engine
-from .routers import agent, app_meta, assistant, auth, calendar, contacts, content, health, news, people, search, social, speech
+from .routers import agent, app_meta, assistant, auth, calendar, contacts, content, documents, health, news, people, search, social, speech
 
 
 @asynccontextmanager
@@ -50,6 +50,7 @@ def create_app() -> FastAPI:
     app.include_router(app_meta.router)
     app.include_router(speech.router)
     app.include_router(assistant.router)
+    app.include_router(documents.router)
 
     # Раздача загруженных изображений новостей (для отображения в приложении)
     upload_dir = Path(settings.NEWS_IMAGES_DIR).resolve()

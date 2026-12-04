@@ -36,6 +36,16 @@ class WakeWordService : Service() {
         @Volatile
         private var instance: WakeWordService? = null
 
+        /** Последний распознанный фрагмент (для диагностики в UI). */
+        @Volatile
+        var lastHeard: String = ""
+            private set
+
+        /** Последняя ошибка сервиса (для диагностики в UI). */
+        @Volatile
+        var lastError: String? = null
+            private set
+
         fun isRunning(): Boolean = instance != null
 
         /** Временно отпустить микрофон (например, на время записи PTT). */
@@ -83,6 +93,8 @@ class WakeWordService : Service() {
 
     private fun startListening() {
         running = true
+        lastHeard = ""
+        lastError = null
         thread = Thread {
             var recognizer: Recognizer? = null
             try {
@@ -112,11 +124,13 @@ class WakeWordService : Service() {
                         )
                         if (rec.state != AudioRecord.STATE_INITIALIZED) {
                             rec.release()
+                            lastError = "Микрофон недоступен (AudioRecord не инициализирован)"
                             Thread.sleep(500)
                             continue
                         }
                         rec.startRecording()
                         audioRecord = rec
+                        lastError = null
                     }
                     val n = try {
                         audioRecord?.read(readBuf, 0, readBuf.size) ?: -1
@@ -124,19 +138,26 @@ class WakeWordService : Service() {
                         -1
                     }
                     if (n > 0) {
-                        val hit = try {
-                            recognizer.acceptWaveForm(readBuf, n) && recognizer.result.contains(WAKE_WORD)
+                        val accepted = try {
+                            recognizer.acceptWaveForm(readBuf, n)
                         } catch (_: Exception) {
                             false
                         }
-                        if (hit) {
+                        val text = try {
+                            val raw = if (accepted) recognizer.result else recognizer.partialResult
+                            org.json.JSONObject(raw).optString(if (accepted) "text" else "partial", "")
+                        } catch (_: Exception) {
+                            ""
+                        }
+                        if (text.isNotBlank()) lastHeard = text
+                        if (accepted && text.contains(WAKE_WORD, ignoreCase = true)) {
                             onWakeWordDetected()
                             Thread.sleep(1500)
                         }
                     }
                 }
-            } catch (_: Exception) {
-                // модель не загрузилась / микрофон недоступен — останавливаемся
+            } catch (e: Exception) {
+                lastError = "Ошибка сервиса: ${e.message}"
             } finally {
                 releaseRecord()
                 try {

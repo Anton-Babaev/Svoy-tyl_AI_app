@@ -225,6 +225,17 @@ private fun WakeWordToggle() {
     var downloading by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
+    var heard by remember { mutableStateOf("") }
+
+    // Периодически читаем состояние сервиса (модель/ошибка/что услышал)
+    LaunchedEffect(Unit) {
+        while (true) {
+            enabled = WakeWordService.isRunning()
+            heard = WakeWordService.lastHeard
+            WakeWordService.lastError?.let { error = it }
+            kotlinx.coroutines.delay(700)
+        }
+    }
 
     Column(Modifier.padding(horizontal = 16.dp)) {
         Row(
@@ -243,6 +254,13 @@ private fun WakeWordToggle() {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
                 )
+                if (enabled && heard.isNotBlank()) {
+                    Text(
+                        "Слышу: $heard",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
             Switch(
                 checked = enabled || downloading,

@@ -65,6 +65,11 @@ def create_app() -> FastAPI:
     contacts_dir.mkdir(parents=True, exist_ok=True)
     app.mount("/uploads/contacts", StaticFiles(directory=str(contacts_dir)), name="contacts-photos")
 
+    # Раздача модели Vosk (офлайн wake-word)
+    models_dir = Path(settings.MODELS_DIR).resolve()
+    models_dir.mkdir(parents=True, exist_ok=True)
+    app.mount("/uploads/models", StaticFiles(directory=str(models_dir)), name="models")
+
     return app
 
 

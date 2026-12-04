@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     # Хранение изображений новостей (галерея)
     NEWS_IMAGES_DIR: str = "./uploads/news"
     CONTACTS_PHOTOS_DIR: str = "./uploads/contacts"
+    # Модель Vosk для офлайн wake-word (скачивается приложением)
+    MODELS_DIR: str = "./uploads/models"
 
     # Автообновление приложения
     PUBLIC_BASE_URL: str = "https://agent.svoy-til.ru"

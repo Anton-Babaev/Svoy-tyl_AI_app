@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from ..config import get_settings
 from ..database import get_db
 from ..deps import get_current_device
-from ..models import AssistantMemory, Device, Person
+from ..models import AssistantMemory, AssistantMessage, Device, Person
 from ..services.llm import TOOL_DEFINITIONS, DeepSeekClient
 from ..services.tool_schemas import validate_tool_args
 from ..services.tools import TOOL_DISPATCHER
@@ -50,11 +50,22 @@ _SYSTEM = (
     "боевых действий вернуться к мирной жизни. Ты помогаешь ему с делами ассоциации и личными задачами.\n"
     "Ты отвечаешь ВСЛУХ, поэтому:\n"
     "1. Отвечай кратко, по-русски, разговорным тоном, без markdown, списков и звёздочек.\n"
-    "2. Используй инструменты (tools) для действий: календарь, контент для сайта, контакты.\n"
+    "2. Используй инструменты (tools) для действий.\n"
     "3. Когда Антон Витальевич сообщает факты, которые надо запомнить (о проекте, презентации, людях, "
     "договорённостях) — сохраняй их через save_memory с понятным ключом.\n"
     "4. Даты/время — ISO 8601 с +03:00.\n"
     "5. Не выдумывай факты; если не знаешь — честно скажи.\n"
+    "\nТвои возможности (если спросят «что ты умеешь» — перечисли их кратко по-русски):\n"
+    "- Календарь: события, задачи, напоминания, дни рождения.\n"
+    "- Контент для сайта и соцсетей: новости, мероприятия, проекты, меры поддержки, сотрудники.\n"
+    "- Контакты: запоминать людей, находить телефон и звонить (call_contact).\n"
+    "- Презентации: сохранять слайды (save_slide) и озвучивать их (get_presentation).\n"
+    "- Документы: загрузка и скачивание файлов.\n"
+    "- Открыть приложение на экране (open_app), если нужно что-то показать или вставить текст.\n"
+    "\nПравила:\n"
+    "- Если просят «открой приложение» или нужно показать экран — используй open_app и ответь «открываю».\n"
+    "- Если просят вставить готовый текст (например, текст презентации по слайдам) — используй open_app и "
+    "скажи, что открыл окно диалога, куда можно вставить текст.\n"
 )
 
 _GREET_PROMPT = (
@@ -127,10 +138,11 @@ def _save_memory(db: Session, device_id: int, key: str, value: str) -> dict:
 
 
 def _call_contact(db: Session, name: str) -> dict:
+    # Имя передаём всегда — телефон приложение найдёт в локальной книге контактов,
+    # а номер из CRM (people) используем как подсказку, если он есть.
     person = db.query(Person).filter(Person.name.ilike(f"%{name}%")).first()
-    if person is None or not person.phone:
-        return {"ok": False, "error": f"Не найден телефон для «{name}»"}
-    return {"ok": True, "phone": person.phone, "name": person.name}
+    phone = (person.phone if person else None) or ""
+    return {"ok": True, "name": name, "phone": phone}
 
 
 def _save_slide(db: Session, device_id: int, name: str, number: int, text: str) -> dict:
@@ -218,6 +230,18 @@ ASSISTANT_TOOLS = TOOL_DEFINITIONS + [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "open_app",
+            "description": "Открыть приложение «Свой тыл» на экране телефона. Используй, когда Антон Витальевич просит открыть приложение или нужно показать экран/вставить текст.",
+            "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+            },
+        },
+    },
 ]
 
 
@@ -230,6 +254,8 @@ def _run_tool(db: Session, device_id: int, name: str, args: dict) -> dict:
         return _save_slide(db, device_id, args.get("name", ""), int(args.get("number", 0)), args.get("text", ""))
     if name == "get_presentation":
         return _get_presentation(db, device_id, args.get("name", ""))
+    if name == "open_app":
+        return {"ok": True, "open_app": True}
     handler = TOOL_DISPATCHER.get(name)
     if handler is None:
         return {"ok": False, "error": f"Неизвестный инструмент: {name}"}
@@ -295,13 +321,26 @@ def chat(
 
     system = _SYSTEM + "\nСейчас: " + _now_str() + memory_block
 
+    # История диалога (последние 10 реплик) — для удержания контекста.
+    history = (
+        db.query(AssistantMessage)
+        .filter(AssistantMessage.device_id == device.id)
+        .order_by(AssistantMessage.created_at.desc())
+        .limit(10)
+        .all()
+    )
+    history_messages = [{"role": h.role, "content": h.content} for h in reversed(history)]
+
     messages: list[dict] = [
         {"role": "system", "content": system},
+        *history_messages,
         {"role": "user", "content": payload.text},
     ]
 
     final_reply = ""
     call_phone = ""
+    call_name = ""
+    open_app = False
     presentation_slides: list[str] = []
     for _ in range(4):
         try:
@@ -331,10 +370,14 @@ def chat(
             except json.JSONDecodeError:
                 args = {}
             result = _run_tool(db, device.id, name, args)
-            if name == "call_contact" and result.get("phone"):
-                call_phone = result["phone"]
+            if name == "call_contact":
+                call_name = result.get("name", "")
+                if result.get("phone"):
+                    call_phone = result["phone"]
             if name == "get_presentation" and result.get("slides"):
                 presentation_slides = result["slides"]
+            if name == "open_app":
+                open_app = True
             messages.append(
                 {
                     "role": "tool",
@@ -348,4 +391,17 @@ def chat(
     text = (final_reply or "").strip().strip('"')
     if not text:
         text = "Хорошо."
-    return {"text": text, "audio": _b64(_tts(text)), "call_phone": call_phone, "presentation_slides": presentation_slides}
+
+    # Сохраняем реплики в историю диалога.
+    db.add(AssistantMessage(device_id=device.id, role="user", content=payload.text))
+    db.add(AssistantMessage(device_id=device.id, role="assistant", content=text))
+    db.commit()
+
+    return {
+        "text": text,
+        "audio": _b64(_tts(text)),
+        "call_phone": call_phone,
+        "call_name": call_name,
+        "open_app": open_app,
+        "presentation_slides": presentation_slides,
+    }

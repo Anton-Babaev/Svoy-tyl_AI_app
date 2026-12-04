@@ -203,6 +203,8 @@ data class AssistantChatResponse(
     @SerializedName("text") val text: String?,
     @SerializedName("audio") val audio: String?,
     @SerializedName("call_phone") val callPhone: String?,
+    @SerializedName("call_name") val callName: String?,
+    @SerializedName("open_app") val openApp: Boolean?,
     @SerializedName("presentation_slides") val presentationSlides: List<String>?,
 )
 

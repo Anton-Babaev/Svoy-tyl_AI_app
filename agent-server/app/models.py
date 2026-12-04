@@ -172,6 +172,18 @@ class AssistantMemory(Base):
     )
 
 
+class AssistantMessage(Base):
+    """История диалога голосового помощника (для удержания контекста)."""
+
+    __tablename__ = "assistant_messages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), index=True)
+    role: Mapped[str] = mapped_column(String(20))  # user | assistant
+    content: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
 class Document(Base):
     """Файл (документ), загруженный через голосового помощника."""
 

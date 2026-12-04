@@ -236,7 +236,14 @@ class WakeWordService : Service() {
                     } else if (resp.audio != null) {
                         playBase64(resp.audio)
                     }
-                    if (!resp.callPhone.isNullOrBlank()) placeCall(resp.callPhone)
+                    if (!resp.callPhone.isNullOrBlank()) {
+                        placeCall(resp.callPhone)
+                    } else if (!resp.callName.isNullOrBlank()) {
+                        placeCallByName(resp.callName)
+                    }
+                    if (resp.openApp == true) {
+                        openApp()
+                    }
                 }
             }
         } catch (_: Exception) {
@@ -280,6 +287,60 @@ class WakeWordService : Service() {
                 startActivity(intent)
             } catch (_: Exception) {
             }
+        }
+    }
+
+    /** Ищет контакт в локальной книге телефона и звонит. */
+    private fun placeCallByName(name: String) {
+        val phone = findLocalPhone(name)
+        if (phone != null) {
+            placeCall(phone)
+        } else {
+            speakText("Не нашёл контакт «$name» в телефонной книге.")
+        }
+    }
+
+    private fun findLocalPhone(name: String): String? {
+        val uri = android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI
+        val res = contentResolver.query(
+            uri,
+            arrayOf(
+                android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER,
+                android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+            ),
+            null,
+            null,
+            null,
+        ) ?: return null
+        val words = name.lowercase().split(" ").filter { it.length >= 2 }
+        return res.use { cursor ->
+            val nameIdx = cursor.getColumnIndex(android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+            val numIdx = cursor.getColumnIndex(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER)
+            var found: String? = null
+            while (cursor.moveToNext()) {
+                val display = cursor.getString(nameIdx) ?: continue
+                val lower = display.lowercase()
+                if (words.isNotEmpty() && words.all { lower.contains(it) }) {
+                    found = cursor.getString(numIdx)
+                    break
+                }
+            }
+            found
+        }
+    }
+
+    /** Открывает приложение (best-effort). */
+    private fun openApp() {
+        try {
+            val intent = Intent(this, MainActivity::class.java).apply {
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                )
+            }
+            startActivity(intent)
+        } catch (_: Exception) {
         }
     }
 

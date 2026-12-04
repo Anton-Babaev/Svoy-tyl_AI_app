@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -35,11 +36,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -185,61 +189,64 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
     }
 }
 
-/** Полноэкранный диалог выбора типа контента с градиентным фоном. */
+/** Всплывающее окно выбора типа контента с градиентным фоном из треугольников. */
 @Composable
 private fun AddSiteDialog(onDismiss: () -> Unit, onPick: (String) -> Unit) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color(0xFF1C1B1F))
-            .navigationBarsPadding(),
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Image(
-            painter = painterResource(R.drawable.dialog_bg),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.matchParentSize(),
-        )
-        Column(
+        Box(
             Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .background(Color(0x99000000))
+                .navigationBarsPadding(),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.fillMaxWidth()) {
-                TextButton(onClick = onDismiss) {
-                    Text("← Назад", color = Color(0xFF05394E))
-                }
-            }
-            Text(
-                "Что добавить на сайт?",
-                style = MaterialTheme.typography.titleLarge,
-                color = Color(0xFF05394E),
-                modifier = Modifier.padding(vertical = 12.dp),
-            )
-            listOf(
-                "news" to "Новость",
-                "event" to "Мероприятие",
-                "measure" to "Мера поддержки",
-                "employee" to "Сотрудник",
-                "partner" to "Ключевой партнёр",
-            ).forEach { (type, label) ->
-                Card(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .clickable { onPick(type) },
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                ) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .clip(RoundedCornerShape(20.dp)),
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.dialog_bg),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                )
+                Column(Modifier.padding(20.dp)) {
                     Text(
-                        label,
-                        modifier = Modifier.padding(16.dp),
-                        style = MaterialTheme.typography.bodyLarge,
+                        "Что добавить на сайт?",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Color.White,
                     )
+                    Spacer(Modifier.height(10.dp))
+                    listOf(
+                        "news" to "Новость",
+                        "event" to "Мероприятие",
+                        "measure" to "Мера поддержки",
+                        "employee" to "Сотрудник",
+                        "partner" to "Ключевой партнёр",
+                    ).forEach { (type, label) ->
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0xE6FFFFFF))
+                                .clickable { onPick(type) }
+                                .padding(vertical = 12.dp, horizontal = 14.dp),
+                        ) {
+                            Text(label, style = MaterialTheme.typography.bodyLarge, color = Color(0xFF05394E))
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                        Text("Отмена", color = Color.White)
+                    }
                 }
             }
-            Spacer(Modifier.height(72.dp))
         }
     }
 }

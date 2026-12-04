@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -37,11 +36,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -180,30 +178,69 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
     }
 
     if (showAddDialog) {
-        AlertDialog(
-            onDismissRequest = { showAddDialog = false },
-            title = { Text("Что добавить на сайт?") },
-            text = {
-                Column {
-                    val options = listOf(
-                        "news" to "Новость",
-                        "event" to "Мероприятие",
-                        "measure" to "Мера поддержки",
-                        "employee" to "Сотрудник",
-                        "partner" to "Ключевой партнёр",
-                    )
-                    options.forEach { (type, label) ->
-                        TextButton(
-                            onClick = { showAddDialog = false; onManualCreate(type) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(label, modifier = Modifier.fillMaxWidth())
-                        }
-                    }
-                }
-            },
-            confirmButton = {},
+        AddSiteDialog(
+            onDismiss = { showAddDialog = false },
+            onPick = { type -> showAddDialog = false; onManualCreate(type) },
         )
+    }
+}
+
+/** Полноэкранный диалог выбора типа контента с градиентным фоном. */
+@Composable
+private fun AddSiteDialog(onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color(0xFF1C1B1F))
+            .navigationBarsPadding(),
+    ) {
+        Image(
+            painter = painterResource(R.drawable.dialog_bg),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.matchParentSize(),
+        )
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+        ) {
+            Box(Modifier.fillMaxWidth()) {
+                TextButton(onClick = onDismiss) {
+                    Text("← Назад", color = Color(0xFF05394E))
+                }
+            }
+            Text(
+                "Что добавить на сайт?",
+                style = MaterialTheme.typography.titleLarge,
+                color = Color(0xFF05394E),
+                modifier = Modifier.padding(vertical = 12.dp),
+            )
+            listOf(
+                "news" to "Новость",
+                "event" to "Мероприятие",
+                "measure" to "Мера поддержки",
+                "employee" to "Сотрудник",
+                "partner" to "Ключевой партнёр",
+            ).forEach { (type, label) ->
+                Card(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                        .clickable { onPick(type) },
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                ) {
+                    Text(
+                        label,
+                        modifier = Modifier.padding(16.dp),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            Spacer(Modifier.height(72.dp))
+        }
     }
 }
 
@@ -308,15 +345,15 @@ private fun ApprovalSection(onBack: () -> Unit) {
     }
 
     if (selectedNews != null) {
-        Dialog(
-            onDismissRequest = { selectedNews = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color(0xFF1C1B1F))
+                .navigationBarsPadding(),
         ) {
             Column(
                 Modifier
                     .fillMaxSize()
-                    .background(Color(0xFF1C1B1F))
-                    .navigationBarsPadding()
                     .background(Color(0xFFE1ECED))
                     .statusBarsPadding()
                     .verticalScroll(rememberScrollState())
@@ -334,15 +371,15 @@ private fun ApprovalSection(onBack: () -> Unit) {
     }
 
     if (selectedDraft != null) {
-        Dialog(
-            onDismissRequest = { selectedDraft = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color(0xFF1C1B1F))
+                .navigationBarsPadding(),
         ) {
             Column(
                 Modifier
                     .fillMaxSize()
-                    .background(Color(0xFF1C1B1F))
-                    .navigationBarsPadding()
                     .background(Color(0xFFE1ECED))
                     .statusBarsPadding()
                     .verticalScroll(rememberScrollState())

@@ -101,6 +101,7 @@ fun HomeScreen(tokenStore: TokenStore, openEventId: Long = -1L) {
         "contacts" -> ContactsScreen(onBack = { section = null })
         "secrets" -> SecretsScreen(onBack = { section = null })
         "assistant_settings" -> AssistantSettingsSection(onBack = { section = null })
+        "documents" -> DocumentsScreen(onBack = { section = null })
         else -> Dashboard(onOpenSection = { section = it }, onManualCreate = { manualType = it })
     }
 }
@@ -221,6 +222,19 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("⚙ Настройки помощника")
+            }
+        }
+
+        SectionDivider()
+
+        // Документы
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            Button(
+                onClick = { onOpenSection("documents") },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = LogoBlue),
+            ) {
+                Text("Документы")
             }
         }
 

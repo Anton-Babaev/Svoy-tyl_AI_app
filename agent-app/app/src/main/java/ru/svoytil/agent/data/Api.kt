@@ -208,6 +208,13 @@ data class TtsRequest(
     @SerializedName("text") val text: String,
 )
 
+data class DocumentDto(
+    @SerializedName("id") val id: Long,
+    @SerializedName("filename") val filename: String?,
+    @SerializedName("mime_type") val mimeType: String?,
+    @SerializedName("size_bytes") val sizeBytes: Int?,
+)
+
 data class ContentDraftDto(
     @SerializedName("id") val id: Long,
     @SerializedName("content_type") val contentType: String?,
@@ -274,6 +281,19 @@ interface AgentApi {
 
     @POST("assistant/tts")
     suspend fun assistantTts(@Body body: TtsRequest): ResponseBody
+
+    @Multipart
+    @POST("documents")
+    suspend fun uploadDocument(@Part file: MultipartBody.Part): DocumentDto
+
+    @GET("documents")
+    suspend fun documents(): List<DocumentDto>
+
+    @GET("documents/{id}")
+    suspend fun downloadDocument(@Path("id") id: Long): ResponseBody
+
+    @DELETE("documents/{id}")
+    suspend fun deleteDocument(@Path("id") id: Long): Response<Unit>
 
     @GET("calendar/site")
     suspend fun siteEvents(): List<SiteEventDto>

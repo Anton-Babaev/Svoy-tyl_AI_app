@@ -133,6 +133,26 @@ def _call_contact(db: Session, name: str) -> dict:
     return {"ok": True, "phone": person.phone, "name": person.name}
 
 
+def _save_slide(db: Session, device_id: int, name: str, number: int, text: str) -> dict:
+    key = f"presentation:{name}:slide:{int(number):03d}"
+    return _save_memory(db, device_id, key, text)
+
+
+def _get_presentation(db: Session, device_id: int, name: str) -> dict:
+    rows = (
+        db.query(AssistantMemory)
+        .filter(
+            AssistantMemory.device_id == device_id,
+            AssistantMemory.key.like(f"presentation:{name}:slide:%"),
+        )
+        .all()
+    )
+    rows.sort(key=lambda r: r.key)
+    if not rows:
+        return {"ok": False, "error": f"Презентация «{name}» не найдена"}
+    return {"ok": True, "slides": [r.value for r in rows]}
+
+
 # Инструменты: те же, что у агента, плюс save_memory.
 ASSISTANT_TOOLS = TOOL_DEFINITIONS + [
     {
@@ -168,6 +188,36 @@ ASSISTANT_TOOLS = TOOL_DEFINITIONS + [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "save_slide",
+            "description": "Сохранить текст одного слайда презентации. Используй, когда Антон Витальевич диктует слайды презентации.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "description": "Название презентации"},
+                    "number": {"type": "integer", "description": "Номер слайда (1, 2, 3…)"},
+                    "text": {"type": "string", "description": "Текст слайда"},
+                },
+                "required": ["name", "number", "text"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_presentation",
+            "description": "Получить все слайды презентации по названию (по порядку). Используй, когда Антон Витальевич просит «расскажи/проведи презентацию …».",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "description": "Название презентации"},
+                },
+                "required": ["name"],
+            },
+        },
+    },
 ]
 
 
@@ -176,6 +226,10 @@ def _run_tool(db: Session, device_id: int, name: str, args: dict) -> dict:
         return _save_memory(db, device_id, args.get("key", ""), args.get("value", ""))
     if name == "call_contact":
         return _call_contact(db, args.get("name", ""))
+    if name == "save_slide":
+        return _save_slide(db, device_id, args.get("name", ""), int(args.get("number", 0)), args.get("text", ""))
+    if name == "get_presentation":
+        return _get_presentation(db, device_id, args.get("name", ""))
     handler = TOOL_DISPATCHER.get(name)
     if handler is None:
         return {"ok": False, "error": f"Неизвестный инструмент: {name}"}
@@ -248,6 +302,7 @@ def chat(
 
     final_reply = ""
     call_phone = ""
+    presentation_slides: list[str] = []
     for _ in range(4):
         try:
             message = client.chat(messages, tools=ASSISTANT_TOOLS, temperature=0.4)
@@ -278,6 +333,8 @@ def chat(
             result = _run_tool(db, device.id, name, args)
             if name == "call_contact" and result.get("phone"):
                 call_phone = result["phone"]
+            if name == "get_presentation" and result.get("slides"):
+                presentation_slides = result["slides"]
             messages.append(
                 {
                     "role": "tool",
@@ -291,4 +348,4 @@ def chat(
     text = (final_reply or "").strip().strip('"')
     if not text:
         text = "Хорошо."
-    return {"text": text, "audio": _b64(_tts(text)), "call_phone": call_phone}
+    return {"text": text, "audio": _b64(_tts(text)), "call_phone": call_phone, "presentation_slides": presentation_slides}

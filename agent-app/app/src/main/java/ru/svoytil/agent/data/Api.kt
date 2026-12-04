@@ -203,6 +203,7 @@ data class AssistantChatResponse(
     @SerializedName("text") val text: String?,
     @SerializedName("audio") val audio: String?,
     @SerializedName("call_phone") val callPhone: String?,
+    @SerializedName("presentation_slides") val presentationSlides: List<String>?,
 )
 
 data class TtsRequest(

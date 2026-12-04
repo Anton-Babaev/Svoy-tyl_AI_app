@@ -231,7 +231,11 @@ class WakeWordService : Service() {
                 if (resp == null) {
                     speakText("Простите, что-то пошло не так.")
                 } else {
-                    if (resp.audio != null) playBase64(resp.audio)
+                    if (!resp.presentationSlides.isNullOrEmpty()) {
+                        presentSlides(resp.presentationSlides)
+                    } else if (resp.audio != null) {
+                        playBase64(resp.audio)
+                    }
                     if (!resp.callPhone.isNullOrBlank()) placeCall(resp.callPhone)
                 }
             }
@@ -277,6 +281,90 @@ class WakeWordService : Service() {
             } catch (_: Exception) {
             }
         }
+    }
+
+    /** Озвучивает слайды один за другим с паузой; «стоп»/кодовое слово прерывает. */
+    private fun presentSlides(slides: List<String>) {
+        for ((i, slide) in slides.withIndex()) {
+            if (!running || !dialogueActive) break
+            speakText(slide)
+            if (i < slides.size - 1 && listenForStop(3500)) break
+        }
+        if (dialogueActive) speakText("Презентация завершена.")
+    }
+
+    /** Коротко слушает «стоп»/«пауза»/кодовое слово. Возвращает true, если надо остановиться. */
+    private fun listenForStop(durationMs: Int): Boolean {
+        val m = model ?: return false
+        val sampleRate = 16000
+        val minBuf = AudioRecord.getMinBufferSize(
+            sampleRate,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT,
+        )
+        val bufSize = maxOf(minBuf, 4096)
+        val rec = try {
+            AudioRecord(
+                MediaRecorder.AudioSource.MIC,
+                sampleRate,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                bufSize * 2,
+            )
+        } catch (_: Exception) {
+            return false
+        }
+        if (rec.state != AudioRecord.STATE_INITIALIZED) {
+            rec.release()
+            return false
+        }
+        rec.startRecording()
+        val recognizer = try {
+            Recognizer(m, 16000.0f, """["стоп", "пауза", "вениамин евгеньевич", "[unk]"]""")
+        } catch (_: Exception) {
+            rec.stop()
+            rec.release()
+            return false
+        }
+        val buf = ByteArray(bufSize)
+        val deadline = System.currentTimeMillis() + durationMs
+        var stop = false
+        while (running && System.currentTimeMillis() < deadline) {
+            val n = try {
+                rec.read(buf, 0, buf.size)
+            } catch (_: Exception) {
+                -1
+            }
+            if (n <= 0) continue
+            val accepted = try {
+                recognizer.acceptWaveForm(buf, n)
+            } catch (_: Exception) {
+                false
+            }
+            val text = try {
+                org.json.JSONObject(if (accepted) recognizer.result else recognizer.partialResult)
+                    .optString(if (accepted) "text" else "partial", "")
+            } catch (_: Exception) {
+                ""
+            }
+            if (text.isNotBlank() && (text.contains("стоп") || text.contains("пауз") || text.contains("вениамин"))) {
+                stop = true
+                break
+            }
+        }
+        try {
+            rec.stop()
+        } catch (_: Exception) {
+        }
+        try {
+            rec.release()
+        } catch (_: Exception) {
+        }
+        try {
+            recognizer.close()
+        } catch (_: Exception) {
+        }
+        return stop
     }
 
     private fun playBase64(b64: String?) {

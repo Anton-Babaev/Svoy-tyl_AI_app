@@ -218,11 +218,10 @@ fun ManualCreateScreen(type: String, onBack: () -> Unit, onNewsCreated: () -> Un
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Box(Modifier.fillMaxWidth().padding(16.dp)) {
-            TextButton(onClick = onBack) { Text("← Назад", color = Color.White) }
+            TextButton(onClick = onBack) { Text("← Назад") }
             Text(
                 typeTitle(type),
                 style = MaterialTheme.typography.titleLarge,
-                color = Color.White,
                 modifier = Modifier.align(Alignment.Center),
             )
         }

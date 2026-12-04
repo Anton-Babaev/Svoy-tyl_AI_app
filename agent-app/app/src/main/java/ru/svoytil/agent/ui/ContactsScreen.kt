@@ -133,11 +133,10 @@ fun ContactsScreen(onBack: (() -> Unit)? = null) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 if (onBack != null) {
                     Box(Modifier.fillMaxWidth().padding(16.dp)) {
-                        TextButton(onClick = { onBack() }) { Text("← Назад", color = Color.White) }
+                        TextButton(onClick = { onBack() }) { Text("← Назад") }
                         Text(
                             "Контакты",
                             style = MaterialTheme.typography.titleLarge,
-                            color = Color.White,
                             modifier = Modifier.align(Alignment.Center),
                         )
                     }

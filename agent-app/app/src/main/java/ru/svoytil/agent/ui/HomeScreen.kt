@@ -305,7 +305,7 @@ private fun ApprovalSection(onBack: () -> Unit) {
             .padding(16.dp)
     ) {
         Box(Modifier.fillMaxWidth()) {
-            TextButton(onClick = onBack) { Text("← Назад", color = Color.White) }
+            TextButton(onClick = onBack) { Text("← Назад") }
         }
         Spacer(Modifier.height(8.dp))
 
@@ -358,20 +358,15 @@ private fun ApprovalSection(onBack: () -> Unit) {
                 .background(Color(0xFF1C1B1F))
                 .navigationBarsPadding(),
         ) {
-            Image(
-                painter = painterResource(R.drawable.app_tri_bg),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize(),
-            )
             Column(
                 Modifier
                     .fillMaxSize()
+                    .background(Color(0xFFE1ECED))
                     .statusBarsPadding()
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp)
             ) {
-                TextButton(onClick = { selectedNews = null }) { Text("← Назад", color = Color.White) }
+                TextButton(onClick = { selectedNews = null }) { Text("← Назад") }
                 NewsCard(
                     selectedNews!!,
                     onChanged = { reload(); selectedNews = null },
@@ -389,20 +384,15 @@ private fun ApprovalSection(onBack: () -> Unit) {
                 .background(Color(0xFF1C1B1F))
                 .navigationBarsPadding(),
         ) {
-            Image(
-                painter = painterResource(R.drawable.app_tri_bg),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize(),
-            )
             Column(
                 Modifier
                     .fillMaxSize()
+                    .background(Color(0xFFE1ECED))
                     .statusBarsPadding()
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp)
             ) {
-                TextButton(onClick = { selectedDraft = null }) { Text("← Назад", color = Color.White) }
+                TextButton(onClick = { selectedDraft = null }) { Text("← Назад") }
                 ContentDraftEditCard(
                     selectedDraft!!,
                     onChanged = { reload(); selectedDraft = null },

@@ -5,58 +5,73 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioFormat
 import android.media.AudioRecord
+import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.os.Build
 import android.os.IBinder
+import android.util.Base64
 import androidx.core.app.NotificationCompat
+import kotlinx.coroutines.runBlocking
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.vosk.Model
 import org.vosk.Recognizer
 import ru.svoytil.agent.MainActivity
 import ru.svoytil.agent.R
+import ru.svoytil.agent.data.ApiClient
+import ru.svoytil.agent.data.AssistantChatRequest
+import ru.svoytil.agent.data.TtsRequest
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.math.sqrt
 
 /**
- * Постоянное офлайн-прослушивание микрофона и детекция кодового слова «Джони».
- * Работает в foreground-сервисе (тип microphone). При детекции — показывает приложение
- * и обновляет уведомление. На время записи PTT прослушивание ставится на паузу
- * (микрофон эксклюзивен).
+ * Голосовой помощник «Вениамин Евгеньевич»: офлайн wake-word + голосовой диалог.
+ * Работает в foreground-сервисе (тип microphone), без открытия приложения.
+ * Поток: кодовое слово → приветствие голосом → запись (стоп по паузе) →
+ * распознавание → ответ агента → озвучка → снова слушает.
  */
 class WakeWordService : Service() {
 
     companion object {
-        const val WAKE_WORD = "джони"
-        private const val GRAMMAR = """["джони", "джонни", "[unk]"]"""
+        const val WAKE_WORD = "вениамин евгеньевич"
+        private const val GRAMMAR = """["вениамин евгеньевич", "[unk]"]"""
         private const val CHANNEL_ID = "wake_word"
-        private const val ALERT_CHANNEL_ID = "wake_word_alert"
         private const val NOTIF_ID = 4242
-        private const val ALERT_NOTIF_ID = 4243
 
         @Volatile
         private var instance: WakeWordService? = null
 
-        /** Последний распознанный фрагмент (для диагностики в UI). */
         @Volatile
         var lastHeard: String = ""
             private set
 
-        /** Последняя ошибка сервиса (для диагностики в UI). */
         @Volatile
         var lastError: String? = null
             private set
 
         fun isRunning(): Boolean = instance != null
 
-        /** Временно отпустить микрофон (например, на время записи PTT). */
+        fun isInDialogue(): Boolean = instance?.dialogueActive == true
+
+        /** Остановить текущий диалог и вернуться к прослушиванию кодового слова. */
+        fun stopDialogue() {
+            instance?.dialogueActive = false
+        }
+
         fun pauseListening() {
-            instance?.pauseInternal()
+            instance?.paused = true
         }
 
         fun resumeListening() {
-            instance?.resumeInternal()
+            instance?.paused = false
         }
     }
 
@@ -67,6 +82,9 @@ class WakeWordService : Service() {
 
     @Volatile
     private var paused = false
+
+    @Volatile
+    private var dialogueActive = false
 
     private var audioRecord: AudioRecord? = null
     private var model: Model? = null
@@ -80,7 +98,7 @@ class WakeWordService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForegroundCompat(buildNotification("Слушаю «Джони»…"))
+        startForegroundCompat(buildNotification("Слушаю «Вениамин Евгеньевич»…"))
         if (thread == null) startListening()
         return START_STICKY
     }
@@ -126,7 +144,7 @@ class WakeWordService : Service() {
                         )
                         if (rec.state != AudioRecord.STATE_INITIALIZED) {
                             rec.release()
-                            lastError = "Микрофон недоступен (AudioRecord не инициализирован)"
+                            lastError = "Микрофон недоступен"
                             Thread.sleep(500)
                             continue
                         }
@@ -152,9 +170,13 @@ class WakeWordService : Service() {
                             ""
                         }
                         if (text.isNotBlank()) lastHeard = text
-                        if (accepted && text.contains(WAKE_WORD, ignoreCase = true)) {
-                            onWakeWordDetected()
-                            Thread.sleep(1500)
+                        val hit = accepted && text.contains("вениамин") && text.contains("евгеньевич")
+                        if (hit) {
+                            releaseRecord() // освобождаем микрофон для записи команды
+                            updateNotification("Слушаю вас…")
+                            runDialogue()
+                            updateNotification("Слушаю «Вениамин Евгеньевич»…")
+                            Thread.sleep(800)
                         }
                     }
                 }
@@ -175,6 +197,221 @@ class WakeWordService : Service() {
         }.also { it.start() }
     }
 
+    /** Один сеанс диалога: приветствие → запись → ответ → … пока пользователь не завершит. */
+    private fun runDialogue() {
+        dialogueActive = true
+        try {
+            // Приветствие
+            val greet = try {
+                runBlocking { ApiClient.api.assistantGreet(jokes = WakeWordPrefs.jokes(this@WakeWordService)) }
+            } catch (_: Exception) {
+                null
+            }
+            if (greet?.audio != null) playBase64(greet.audio)
+
+            while (running && dialogueActive) {
+                val wav = recordUntilSilence()
+                if (wav.isEmpty()) continue
+                val text = transcribe(wav)
+                lastHeard = text
+                if (text.isBlank()) {
+                    speakText("Не расслышал, повторите, пожалуйста.")
+                    continue
+                }
+                if (isStopCommand(text)) {
+                    speakText("До связи, Антон Витальевич.")
+                    break
+                }
+                val resp = try {
+                    runBlocking { ApiClient.api.assistantChat(AssistantChatRequest(text)) }
+                } catch (_: Exception) {
+                    null
+                }
+                if (resp?.audio != null) playBase64(resp.audio) else speakText("Простите, что-то пошло не так.")
+            }
+        } catch (_: Exception) {
+        } finally {
+            dialogueActive = false
+        }
+    }
+
+    private fun transcribe(wav: ByteArray): String {
+        return try {
+            val part = MultipartBody.Part.createFormData(
+                "file",
+                "voice.wav",
+                wav.toRequestBody("audio/wav".toMediaTypeOrNull()),
+            )
+            runBlocking { ApiClient.api.transcribe(part).text?.trim().orEmpty() }
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
+    private fun speakText(text: String) {
+        try {
+            val body = runBlocking { ApiClient.api.assistantTts(TtsRequest(text)) }
+            playBytes(body.bytes())
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun playBase64(b64: String?) {
+        val b = b64 ?: return
+        try {
+            playBytes(Base64.decode(b, Base64.DEFAULT))
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun playBytes(bytes: ByteArray) {
+        if (bytes.isEmpty()) return
+        val f = File(cacheDir, "assistant_tts.mp3")
+        f.writeBytes(bytes)
+        val mp = MediaPlayer()
+        try {
+            mp.setDataSource(f.absolutePath)
+            mp.prepare()
+            val latch = CountDownLatch(1)
+            mp.setOnCompletionListener {
+                latch.countDown()
+                try {
+                    it.release()
+                } catch (_: Exception) {
+                }
+            }
+            mp.setOnErrorListener { _, _, _ ->
+                latch.countDown()
+                true
+            }
+            mp.start()
+            latch.await(90, TimeUnit.SECONDS)
+        } catch (_: Exception) {
+            try {
+                mp.release()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    /** Запись до паузы (тишины). Возвращает WAV или пустой массив, если речи не было. */
+    private fun recordUntilSilence(maxSeconds: Int = 30): ByteArray {
+        val sampleRate = 16000
+        val minBuf = AudioRecord.getMinBufferSize(
+            sampleRate,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT,
+        )
+        val bufSize = maxOf(minBuf, 4096)
+        val rec = try {
+            AudioRecord(
+                MediaRecorder.AudioSource.MIC,
+                sampleRate,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                bufSize * 2,
+            )
+        } catch (_: Exception) {
+            return ByteArray(0)
+        }
+        if (rec.state != AudioRecord.STATE_INITIALIZED) {
+            rec.release()
+            return ByteArray(0)
+        }
+        val pcm = ByteArrayOutputStream()
+        val buf = ByteArray(bufSize)
+        rec.startRecording()
+        val pauseMs = WakeWordPrefs.pauseMs(this)
+        val chunkMs = bufSize * 1000 / (sampleRate * 2)
+        var silenceMs = 0
+        var totalMs = 0
+        var anySpeech = false
+        val silenceThreshold = 400
+        while (running && totalMs < maxSeconds * 1000) {
+            val n = try {
+                rec.read(buf, 0, buf.size)
+            } catch (_: Exception) {
+                -1
+            }
+            if (n <= 0) continue
+            pcm.write(buf, 0, n)
+            val rms = rms(buf, n)
+            if (rms >= silenceThreshold) {
+                anySpeech = true
+                silenceMs = 0
+            } else if (anySpeech) {
+                silenceMs += chunkMs
+            }
+            totalMs += chunkMs
+            if (anySpeech && silenceMs >= pauseMs) break
+        }
+        try {
+            rec.stop()
+        } catch (_: Exception) {
+        }
+        try {
+            rec.release()
+        } catch (_: Exception) {
+        }
+        if (!anySpeech) return ByteArray(0)
+        return buildWav(pcm.toByteArray(), sampleRate, 1, 16)
+    }
+
+    private fun rms(buf: ByteArray, n: Int): Int {
+        var sum = 0L
+        var count = 0
+        var i = 0
+        while (i + 1 < n) {
+            val s = ((buf[i + 1].toInt() shl 8) or (buf[i].toInt() and 0xFF)).toShort().toInt()
+            sum += s.toLong() * s
+            count++
+            i += 2
+        }
+        if (count == 0) return 0
+        return sqrt(sum.toDouble() / count).toInt()
+    }
+
+    private fun buildWav(data: ByteArray, rate: Int, channels: Int, bits: Int): ByteArray {
+        val len = data.size
+        val out = ByteArray(44 + len)
+        out[0] = 'R'.code.toByte(); out[1] = 'I'.code.toByte()
+        out[2] = 'F'.code.toByte(); out[3] = 'F'.code.toByte()
+        putInt(out, 4, 36 + len)
+        out[8] = 'W'.code.toByte(); out[9] = 'A'.code.toByte()
+        out[10] = 'V'.code.toByte(); out[11] = 'E'.code.toByte()
+        out[12] = 'f'.code.toByte(); out[13] = 'm'.code.toByte()
+        out[14] = 't'.code.toByte(); out[15] = ' '.code.toByte()
+        putInt(out, 16, 16)
+        putShort(out, 20, 1)
+        putShort(out, 22, channels)
+        putInt(out, 24, rate)
+        putInt(out, 28, rate * channels * bits / 8)
+        putShort(out, 32, channels * bits / 8)
+        putShort(out, 34, bits)
+        out[36] = 'd'.code.toByte(); out[37] = 'a'.code.toByte()
+        out[38] = 't'.code.toByte(); out[39] = 'a'.code.toByte()
+        putInt(out, 40, len)
+        System.arraycopy(data, 0, out, 44, len)
+        return out
+    }
+
+    private fun putInt(b: ByteArray, off: Int, v: Int) {
+        b[off] = (v and 0xFF).toByte()
+        b[off + 1] = ((v shr 8) and 0xFF).toByte()
+        b[off + 2] = ((v shr 16) and 0xFF).toByte()
+        b[off + 3] = ((v shr 24) and 0xFF).toByte()
+    }
+
+    private fun putShort(b: ByteArray, off: Int, v: Int) {
+        b[off] = (v and 0xFF).toByte()
+        b[off + 1] = ((v shr 8) and 0xFF).toByte()
+    }
+
+    private fun isStopCommand(text: String): Boolean {
+        val t = text.lowercase()
+        return listOf("стоп", "спасибо", "пока", "до свидания", "хватит", "заверши", "до связи").any { t.contains(it) }
+    }
+
     private fun releaseRecord() {
         try {
             audioRecord?.stop()
@@ -187,60 +424,19 @@ class WakeWordService : Service() {
         audioRecord = null
     }
 
-    private fun onWakeWordDetected() {
-        // Best-effort показать приложение (работает, если оно на переднем плане).
-        try {
-            startActivity(activityIntent())
-        } catch (_: Exception) {
-        }
-        // Полноэкранное/heads-up уведомление, чтобы разбудить приложение из фона
-        // (обход ограничения Android 10+ на фоновый запуск activity).
+    private fun updateNotification(text: String) {
         try {
             val nm = getSystemService(NotificationManager::class.java)
-            val alert = NotificationCompat.Builder(this, ALERT_CHANNEL_ID)
-                .setContentTitle("Голосовой помощник")
-                .setContentText("Услышал «Джони»")
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setPriority(NotificationCompat.PRIORITY_MAX)
-                .setCategory(NotificationCompat.CATEGORY_ALARM)
-                .setFullScreenIntent(activityPendingIntent(), true)
-                .setContentIntent(activityPendingIntent())
-                .setAutoCancel(true)
-                .build()
-            nm.notify(ALERT_NOTIF_ID, alert)
+            nm.notify(NOTIF_ID, buildNotification(text))
         } catch (_: Exception) {
         }
-    }
-
-    private fun activityIntent(): Intent =
-        Intent(this, MainActivity::class.java).apply {
-            addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                    Intent.FLAG_ACTIVITY_REORDER_TO_FRONT,
-            )
-        }
-
-    private fun activityPendingIntent(): PendingIntent =
-        PendingIntent.getActivity(
-            this,
-            0,
-            activityIntent(),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-
-    private fun pauseInternal() {
-        paused = true
-    }
-
-    private fun resumeInternal() {
-        paused = false
     }
 
     override fun onDestroy() {
         running = false
+        dialogueActive = false
         try {
-            thread?.join(1200)
+            thread?.join(1500)
         } catch (_: InterruptedException) {
         }
         thread = null
@@ -260,19 +456,22 @@ class WakeWordService : Service() {
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, "Голосовой помощник", NotificationManager.IMPORTANCE_LOW),
             )
-            nm.createNotificationChannel(
-                NotificationChannel(ALERT_CHANNEL_ID, "Срабатывание помощника", NotificationManager.IMPORTANCE_HIGH),
-            )
         }
     }
 
     private fun buildNotification(text: String): Notification {
+        val pi = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Голосовой помощник")
+            .setContentTitle("Вениамин Евгеньевич")
             .setContentText(text)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setOngoing(true)
-            .setContentIntent(activityPendingIntent())
+            .setContentIntent(pi)
             .build()
     }
 }

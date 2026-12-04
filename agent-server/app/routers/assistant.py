@@ -1,0 +1,268 @@
+"""Голосовой помощник «Вениамин Евгеньевич»: приветствие, диалог, синтез речи.
+
+Эндпоинты:
+  - POST /assistant/tts    — текст → mp3 (голос zahar)
+  - GET  /assistant/greet  — разное приветствие (текст + mp3)
+  - POST /assistant/chat   — реплика пользователя → ответ (текст + mp3) + память
+"""
+
+import base64
+import json
+import logging
+from datetime import datetime, timedelta, timezone
+
+import httpx
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from ..config import get_settings
+from ..database import get_db
+from ..deps import get_current_device
+from ..models import AssistantMemory, Device
+from ..services.llm import TOOL_DEFINITIONS, DeepSeekClient
+from ..services.tool_schemas import validate_tool_args
+from ..services.tools import TOOL_DISPATCHER
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/assistant", tags=["assistant"])
+
+YANDEX_TTS_URL = "https://tts.api.cloud.yandex.net/speech/v1/tts:synthesize"
+VOICE = "zahar"
+MOSCOW = timezone(timedelta(hours=3))
+
+settings = get_settings()
+
+
+class TtsIn(BaseModel):
+    text: str
+
+
+class ChatIn(BaseModel):
+    text: str
+
+
+_SYSTEM = (
+    "Ты — Вениамин Евгеньевич, личный голосовой ассистент Антона Витальевича. "
+    "Антон Витальевич — ветеран СВО и соучредитель ассоциации «Свой тыл», которая помогает ветеранам "
+    "боевых действий вернуться к мирной жизни. Ты помогаешь ему с делами ассоциации и личными задачами.\n"
+    "Ты отвечаешь ВСЛУХ, поэтому:\n"
+    "1. Отвечай кратко, по-русски, разговорным тоном, без markdown, списков и звёздочек.\n"
+    "2. Используй инструменты (tools) для действий: календарь, контент для сайта, контакты.\n"
+    "3. Когда Антон Витальевич сообщает факты, которые надо запомнить (о проекте, презентации, людях, "
+    "договорённостях) — сохраняй их через save_memory с понятным ключом.\n"
+    "4. Даты/время — ISO 8601 с +03:00.\n"
+    "5. Не выдумывай факты; если не знаешь — честно скажи.\n"
+)
+
+_GREET_PROMPT = (
+    "Поздоровайся с Антоном Витальевичем. Обращайся к нему по имени-отчеству. "
+    "Приветствие должно быть коротким (1 предложение), разным каждый раз, зависеть от времени суток "
+    "(утро/день/вечер), иногда с лёгкой доброй шуткой. Отвечай только текст приветствия, без кавычек, "
+    "без markdown, без пояснений."
+)
+
+_GREET_PROMPT_NO_JOKES = (
+    "Поздоровайся с Антоном Витальевичем. Обращайся к нему по имени-отчеству. "
+    "Приветствие должно быть коротким (1 предложение), разным каждый раз, зависеть от времени суток "
+    "(утро/день/вечер), без шуток. Отвечай только текст приветствия, без кавычек, без markdown."
+)
+
+
+def _tts(text: str) -> bytes:
+    """Синтез речи (Yandex SpeechKit, голос zahar) → mp3."""
+    if not settings.YANDEX_SPEECHKIT_API_KEY:
+        raise HTTPException(status_code=503, detail="Синтез речи не настроен (нет ключа Yandex)")
+    try:
+        r = httpx.post(
+            YANDEX_TTS_URL,
+            params={
+                "text": text,
+                "lang": "ru-RU",
+                "voice": VOICE,
+                "format": "mp3",
+                "sampleRateHertz": "48000",
+            },
+            headers={"Authorization": f"Api-Key {settings.YANDEX_SPEECHKIT_API_KEY}"},
+            timeout=30.0,
+        )
+    except httpx.HTTPError as exc:
+        logger.warning("Yandex TTS failed: %s", exc)
+        raise HTTPException(status_code=502, detail="Ошибка синтеза речи")
+    if r.status_code != 200:
+        logger.warning("Yandex TTS status %s: %s", r.status_code, r.text[:300])
+        raise HTTPException(status_code=502, detail="Синтез речи вернул ошибку")
+    return r.content
+
+
+def _b64(data: bytes) -> str:
+    return base64.b64encode(data).decode("ascii")
+
+
+def _memory_lines(db: Session, device_id: int) -> list[str]:
+    rows = (
+        db.query(AssistantMemory)
+        .filter(AssistantMemory.device_id == device_id)
+        .order_by(AssistantMemory.updated_at.desc())
+        .limit(50)
+        .all()
+    )
+    return [f"{m.key}: {m.value}" for m in rows]
+
+
+def _save_memory(db: Session, device_id: int, key: str, value: str) -> dict:
+    row = (
+        db.query(AssistantMemory)
+        .filter(AssistantMemory.device_id == device_id, AssistantMemory.key == key)
+        .first()
+    )
+    if row:
+        row.value = value
+    else:
+        db.add(AssistantMemory(device_id=device_id, key=key, value=value))
+    db.commit()
+    return {"ok": True, "saved": key}
+
+
+# Инструменты: те же, что у агента, плюс save_memory.
+ASSISTANT_TOOLS = TOOL_DEFINITIONS + [
+    {
+        "type": "function",
+        "function": {
+            "name": "save_memory",
+            "description": (
+                "Запомнить важный факт в долговременную память (о проекте, презентации, людях, договорённостях). "
+                "Используй, когда Антон Витальевич говорит «запомни…» или сообщает информацию, "
+                "которая пригодится в будущем."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "key": {"type": "string", "description": "Короткий ключ-название"},
+                    "value": {"type": "string", "description": "Текст факта"},
+                },
+                "required": ["key", "value"],
+            },
+        },
+    }
+]
+
+
+def _run_tool(db: Session, device_id: int, name: str, args: dict) -> dict:
+    if name == "save_memory":
+        return _save_memory(db, device_id, args.get("key", ""), args.get("value", ""))
+    handler = TOOL_DISPATCHER.get(name)
+    if handler is None:
+        return {"ok": False, "error": f"Неизвестный инструмент: {name}"}
+    try:
+        args = validate_tool_args(name, args)
+        return handler(db, args)
+    except ValueError as exc:
+        return {"ok": False, "error": f"Неверные аргументы: {exc}"}
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": str(exc)}
+
+
+def _now_str() -> str:
+    return datetime.now(MOSCOW).strftime("%A, %d.%m.%Y, %H:%M")
+
+
+@router.post("/tts")
+def tts(payload: TtsIn) -> Response:
+    return Response(content=_tts(payload.text), media_type="audio/mpeg")
+
+
+@router.get("/greet")
+def greet(
+    device: Device = Depends(get_current_device),
+    jokes: bool = True,
+) -> dict:
+    client = DeepSeekClient()
+    if not client.configured:
+        return {"text": "Здравствуйте, Антон Витальевич.", "audio": _b64(_tts("Здравствуйте, Антон Витальевич."))}
+    prompt = _GREET_PROMPT if jokes else _GREET_PROMPT_NO_JOKES
+    try:
+        msg = client.chat(
+            [
+                {"role": "system", "content": _SYSTEM},
+                {"role": "user", "content": prompt + "\nСейчас: " + _now_str()},
+            ],
+            temperature=0.9,
+        )
+        text = (msg.get("content") or "").strip().strip('"')
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("greet LLM failed: %s", exc)
+        text = "Здравствуйте, Антон Витальевич."
+    if not text:
+        text = "Здравствуйте, Антон Витальевич."
+    return {"text": text, "audio": _b64(_tts(text))}
+
+
+@router.post("/chat")
+def chat(
+    payload: ChatIn,
+    device: Device = Depends(get_current_device),
+    db: Session = Depends(get_db),
+) -> dict:
+    client = DeepSeekClient()
+    if not client.configured:
+        text = "Агент не настроен на сервере."
+        return {"text": text, "audio": _b64(_tts(text))}
+
+    memory = _memory_lines(db, device.id)
+    memory_block = ""
+    if memory:
+        memory_block = "\nТы помнишь (долговременная память):\n" + "\n".join(f"- {m}" for m in memory)
+
+    system = _SYSTEM + "\nСейчас: " + _now_str() + memory_block
+
+    messages: list[dict] = [
+        {"role": "system", "content": system},
+        {"role": "user", "content": payload.text},
+    ]
+
+    final_reply = ""
+    for _ in range(4):
+        try:
+            message = client.chat(messages, tools=ASSISTANT_TOOLS, temperature=0.4)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("chat LLM failed: %s", exc)
+            final_reply = "Простите, что-то пошло не так. Попробуйте ещё раз."
+            break
+
+        tool_calls = message.get("tool_calls") or []
+        if not tool_calls:
+            final_reply = message.get("content") or ""
+            break
+
+        messages.append(
+            {
+                "role": "assistant",
+                "content": message.get("content") or "",
+                "tool_calls": tool_calls,
+            }
+        )
+        for tc in tool_calls:
+            fn = tc.get("function", {})
+            name = fn.get("name")
+            try:
+                args = json.loads(fn.get("arguments") or "{}")
+            except json.JSONDecodeError:
+                args = {}
+            result = _run_tool(db, device.id, name, args)
+            messages.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": tc.get("id", ""),
+                    "content": json.dumps(result, ensure_ascii=False),
+                }
+            )
+    else:
+        final_reply = "Команда не завершилась за отведённое число шагов."
+
+    text = (final_reply or "").strip().strip('"')
+    if not text:
+        text = "Хорошо."
+    return {"text": text, "audio": _b64(_tts(text))}

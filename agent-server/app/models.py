@@ -157,6 +157,21 @@ class AgentCommand(Base):
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
 
+class AssistantMemory(Base):
+    """Долговременная память голосового помощника «Вениамин Евгеньевич»."""
+
+    __tablename__ = "assistant_memory"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), index=True)
+    key: Mapped[str] = mapped_column(String(255))
+    value: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
 class Person(Base):
     """Сохранённый контакт (личная CRM): человек и заметки о нём."""
 

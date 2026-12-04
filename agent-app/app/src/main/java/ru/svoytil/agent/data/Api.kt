@@ -3,6 +3,7 @@ package ru.svoytil.agent.data
 import com.google.gson.annotations.SerializedName
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -189,6 +190,24 @@ data class TranscribeResponse(
     @SerializedName("text") val text: String?,
 )
 
+data class AssistantGreetResponse(
+    @SerializedName("text") val text: String?,
+    @SerializedName("audio") val audio: String?,
+)
+
+data class AssistantChatRequest(
+    @SerializedName("text") val text: String,
+)
+
+data class AssistantChatResponse(
+    @SerializedName("text") val text: String?,
+    @SerializedName("audio") val audio: String?,
+)
+
+data class TtsRequest(
+    @SerializedName("text") val text: String,
+)
+
 data class ContentDraftDto(
     @SerializedName("id") val id: Long,
     @SerializedName("content_type") val contentType: String?,
@@ -246,6 +265,15 @@ interface AgentApi {
     @Multipart
     @POST("transcribe")
     suspend fun transcribe(@Part file: MultipartBody.Part): TranscribeResponse
+
+    @GET("assistant/greet")
+    suspend fun assistantGreet(@Query("jokes") jokes: Boolean = true): AssistantGreetResponse
+
+    @POST("assistant/chat")
+    suspend fun assistantChat(@Body body: AssistantChatRequest): AssistantChatResponse
+
+    @POST("assistant/tts")
+    suspend fun assistantTts(@Body body: TtsRequest): ResponseBody
 
     @GET("calendar/site")
     suspend fun siteEvents(): List<SiteEventDto>

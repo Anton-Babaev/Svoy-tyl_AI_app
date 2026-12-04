@@ -32,6 +32,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -99,6 +100,7 @@ fun HomeScreen(tokenStore: TokenStore, openEventId: Long = -1L) {
         "calendar" -> CalendarScreen(openEventId = openEventId, onBack = { section = null })
         "contacts" -> ContactsScreen(onBack = { section = null })
         "secrets" -> SecretsScreen(onBack = { section = null })
+        "assistant_settings" -> AssistantSettingsSection(onBack = { section = null })
         else -> Dashboard(onOpenSection = { section = it }, onManualCreate = { manualType = it })
     }
 }
@@ -207,8 +209,20 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
 
         SectionDivider()
 
-        // Голосовой помощник «Джони» (офлайн wake-word)
+        // Голосовой помощник «Вениамин Евгеньевич» (офлайн wake-word)
         WakeWordToggle()
+
+        SectionDivider()
+
+        // Настройки помощника
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            OutlinedButton(
+                onClick = { onOpenSection("assistant_settings") },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("⚙ Настройки помощника")
+            }
+        }
 
         Spacer(Modifier.height(24.dp))
     }
@@ -264,7 +278,7 @@ private fun WakeWordToggle() {
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Голосовой помощник «Джони»", style = MaterialTheme.typography.titleSmall)
+                Text("Голосовой помощник «Вениамин Евгеньевич»", style = MaterialTheme.typography.titleSmall)
                 Text(
                     when {
                         downloading -> "Загрузка модели… $progress%"
@@ -351,6 +365,88 @@ private fun WakeWordToggle() {
                 style = MaterialTheme.typography.bodySmall,
             )
         }
+    }
+}
+
+/** Экран настроек голосового помощника. */
+@Composable
+private fun AssistantSettingsSection(onBack: () -> Unit) {
+    val context = LocalContext.current
+    var pauseMs by remember { mutableStateOf(WakeWordPrefs.pauseMs(context)) }
+    var jokes by remember { mutableStateOf(WakeWordPrefs.jokes(context)) }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+    ) {
+        Box(Modifier.fillMaxWidth()) {
+            TextButton(onClick = onBack) { Text("← Назад") }
+            Text(
+                "Настройки помощника",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+
+        SettingRow("Кодовое слово", "Вениамин Евгеньевич")
+        SettingRow("Голос", WakeWordPrefs.voice(context))
+        SettingRow("Статус", if (WakeWordService.isRunning()) "слушает" else "выключен")
+
+        Spacer(Modifier.height(16.dp))
+        Text(
+            "Пауза до окончания фразы: ${pauseMs / 1000.0} с",
+            style = MaterialTheme.typography.titleSmall,
+        )
+        Slider(
+            value = pauseMs.toFloat(),
+            onValueChange = {
+                pauseMs = it.toInt()
+                WakeWordPrefs.setPauseMs(context, pauseMs)
+            },
+            valueRange = 800f..3000f,
+        )
+
+        Spacer(Modifier.height(8.dp))
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text("Шутки в приветствии", style = MaterialTheme.typography.titleSmall)
+            Switch(
+                checked = jokes,
+                onCheckedChange = {
+                    jokes = it
+                    WakeWordPrefs.setJokes(context, it)
+                },
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+        Text(
+            "Память (факты, презентации, контекст диалога) хранится на вашем сервере и не уходит в чужие облака.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.outline,
+        )
+        Spacer(Modifier.height(72.dp))
+    }
+}
+
+@Composable
+private fun SettingRow(label: String, value: String) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
     }
 }
 

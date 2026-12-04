@@ -206,6 +206,17 @@ data class AssistantChatResponse(
     @SerializedName("call_name") val callName: String?,
     @SerializedName("open_app") val openApp: Boolean?,
     @SerializedName("presentation_slides") val presentationSlides: List<String>?,
+    @SerializedName("presentation_authors") val presentationAuthors: String?,
+)
+
+data class NarrateRequest(
+    @SerializedName("text") val text: String,
+    @SerializedName("authors") val authors: String? = null,
+)
+
+data class NarrateResponse(
+    @SerializedName("text") val text: String?,
+    @SerializedName("audio") val audio: String?,
 )
 
 data class TtsRequest(
@@ -285,6 +296,9 @@ interface AgentApi {
 
     @POST("assistant/tts")
     suspend fun assistantTts(@Body body: TtsRequest): ResponseBody
+
+    @POST("assistant/narrate")
+    suspend fun assistantNarrate(@Body body: NarrateRequest): NarrateResponse
 
     @Multipart
     @POST("documents")

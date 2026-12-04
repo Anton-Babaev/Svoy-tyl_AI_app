@@ -26,6 +26,8 @@ import ru.svoytil.agent.MainActivity
 import ru.svoytil.agent.R
 import ru.svoytil.agent.data.ApiClient
 import ru.svoytil.agent.data.AssistantChatRequest
+import ru.svoytil.agent.data.NarrateRequest
+import ru.svoytil.agent.data.NarrateResponse
 import ru.svoytil.agent.data.TtsRequest
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -229,7 +231,7 @@ class WakeWordService : Service() {
                     speakText("Простите, что-то пошло не так.")
                 } else {
                     if (!resp.presentationSlides.isNullOrEmpty()) {
-                        presentSlides(resp.presentationSlides)
+                        presentSlides(resp.presentationSlides, resp.presentationAuthors ?: "")
                     } else if (resp.audio != null) {
                         playBase64(resp.audio)
                     }
@@ -341,14 +343,77 @@ class WakeWordService : Service() {
         }
     }
 
-    /** Озвучивает слайды один за другим с паузой; «стоп»/кодовое слово прерывает. */
-    private fun presentSlides(slides: List<String>) {
-        for ((i, slide) in slides.withIndex()) {
+    /** Озвучивает презентацию: готовит речь каждого слайда и озвучивает; следующий слайд готовится заранее. */
+    private fun presentSlides(slides: List<String>, authors: String) {
+        var next: NarrateResponse? = null
+        for (i in slides.indices) {
             if (!running || !dialogueActive) break
-            speakText(slide)
-            if (i < slides.size - 1 && listenForStop(3500)) break
+            val current = next ?: narrate(slides[i], authors)
+            val latch = if (current?.audio != null) {
+                playBytesAsync(decodeB64(current.audio))
+            } else {
+                CountDownLatch(1).apply { countDown() }
+            }
+            // пока играет текущий слайд — готовим речь следующего
+            next = if (i + 1 < slides.size) narrate(slides[i + 1], authors) else null
+            try {
+                latch.await(120, TimeUnit.SECONDS)
+            } catch (_: InterruptedException) {
+            }
+            if (i + 1 < slides.size && listenForStop(2500)) break
         }
         if (dialogueActive) speakText("Презентация завершена.")
+    }
+
+    private fun narrate(text: String, authors: String): NarrateResponse? {
+        return try {
+            runBlocking { ApiClient.api.assistantNarrate(NarrateRequest(text, authors.ifBlank { null })) }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun decodeB64(b64: String?): ByteArray {
+        return try {
+            if (b64.isNullOrEmpty()) ByteArray(0) else Base64.decode(b64, Base64.DEFAULT)
+        } catch (_: Exception) {
+            ByteArray(0)
+        }
+    }
+
+    /** Запускает воспроизведение mp3 и возвращает защёлку, которая отпускается по завершении. */
+    private fun playBytesAsync(bytes: ByteArray): CountDownLatch {
+        val latch = CountDownLatch(1)
+        if (bytes.isEmpty()) {
+            latch.countDown()
+            return latch
+        }
+        val f = File(cacheDir, "assistant_tts.mp3")
+        f.writeBytes(bytes)
+        val mp = MediaPlayer()
+        try {
+            mp.setDataSource(f.absolutePath)
+            mp.prepare()
+            mp.setOnCompletionListener {
+                latch.countDown()
+                try {
+                    it.release()
+                } catch (_: Exception) {
+                }
+            }
+            mp.setOnErrorListener { _, _, _ ->
+                latch.countDown()
+                true
+            }
+            mp.start()
+        } catch (_: Exception) {
+            latch.countDown()
+            try {
+                mp.release()
+            } catch (_: Exception) {
+            }
+        }
+        return latch
     }
 
     /** Коротко слушает «стоп»/«пауза»/кодовое слово. Возвращает true, если надо остановиться. */

@@ -85,6 +85,7 @@ fun HomeScreen(tokenStore: TokenStore, openEventId: Long = -1L) {
         "approval" -> ApprovalSection(onBack = { section = null })
         "calendar" -> CalendarScreen(openEventId = openEventId, onBack = { section = null })
         "contacts" -> ContactsScreen(onBack = { section = null })
+        "secrets" -> SecretsScreen(onBack = { section = null })
         else -> Dashboard(onOpenSection = { section = it }, onManualCreate = { manualType = it })
     }
 }
@@ -175,6 +176,19 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
                 colors = ButtonDefaults.buttonColors(containerColor = LogoBlue),
             ) {
                 Text("Контакты")
+            }
+        }
+
+        SectionDivider()
+
+        // Секреты (последняя кнопка)
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            Button(
+                onClick = { onOpenSection("secrets") },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = LogoBlue),
+            ) {
+                Text("Секреты")
             }
         }
 

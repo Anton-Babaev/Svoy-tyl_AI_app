@@ -12,8 +12,8 @@ android {
         applicationId = "ru.svoytil.agent"
         minSdk = 26
         targetSdk = 35
-        versionCode = 62
-        versionName = "0.12.48"
+        versionCode = 63
+        versionName = "0.12.49"
         buildConfigField("String", "API_BASE_URL", "\"https://agent.svoy-til.ru\"")
     }
 
@@ -74,6 +74,10 @@ dependencies {
 
     // Безопасность (шифрованное хранение токена устройства)
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
+
+    // Биометрия (доступ к секретам по отпечатку пальца)
+    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
 
     // Состояние виджета Glance (PreferencesGlanceStateDefinition)
     implementation("androidx.datastore:datastore-preferences:1.1.1")

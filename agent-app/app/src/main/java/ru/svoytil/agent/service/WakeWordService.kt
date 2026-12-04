@@ -11,6 +11,7 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaPlayer
 import android.media.MediaRecorder
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.util.Base64
@@ -227,7 +228,12 @@ class WakeWordService : Service() {
                 } catch (_: Exception) {
                     null
                 }
-                if (resp?.audio != null) playBase64(resp.audio) else speakText("Простите, что-то пошло не так.")
+                if (resp == null) {
+                    speakText("Простите, что-то пошло не так.")
+                } else {
+                    if (resp.audio != null) playBase64(resp.audio)
+                    if (!resp.callPhone.isNullOrBlank()) placeCall(resp.callPhone)
+                }
             }
         } catch (_: Exception) {
         } finally {
@@ -253,6 +259,23 @@ class WakeWordService : Service() {
             val body = runBlocking { ApiClient.api.assistantTts(TtsRequest(text)) }
             playBytes(body.bytes())
         } catch (_: Exception) {
+        }
+    }
+
+    private fun placeCall(phone: String) {
+        val number = phone.trim()
+        if (number.isEmpty()) return
+        try {
+            val intent = Intent(Intent.ACTION_CALL, Uri.parse("tel:$number"))
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(intent)
+            } catch (_: Exception) {
+            }
         }
     }
 

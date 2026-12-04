@@ -80,6 +80,7 @@ class MainActivity : FragmentActivity() {
                             Manifest.permission.RECORD_AUDIO,
                             Manifest.permission.READ_CONTACTS,
                             Manifest.permission.POST_NOTIFICATIONS,
+                            Manifest.permission.CALL_PHONE,
                         )
                     )
                 }

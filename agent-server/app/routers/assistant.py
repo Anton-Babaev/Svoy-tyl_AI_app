@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from ..config import get_settings
 from ..database import get_db
 from ..deps import get_current_device
-from ..models import AssistantMemory, Device
+from ..models import AssistantMemory, Device, Person
 from ..services.llm import TOOL_DEFINITIONS, DeepSeekClient
 from ..services.tool_schemas import validate_tool_args
 from ..services.tools import TOOL_DISPATCHER
@@ -126,6 +126,13 @@ def _save_memory(db: Session, device_id: int, key: str, value: str) -> dict:
     return {"ok": True, "saved": key}
 
 
+def _call_contact(db: Session, name: str) -> dict:
+    person = db.query(Person).filter(Person.name.ilike(f"%{name}%")).first()
+    if person is None or not person.phone:
+        return {"ok": False, "error": f"Не найден телефон для «{name}»"}
+    return {"ok": True, "phone": person.phone, "name": person.name}
+
+
 # Инструменты: те же, что у агента, плюс save_memory.
 ASSISTANT_TOOLS = TOOL_DEFINITIONS + [
     {
@@ -146,13 +153,29 @@ ASSISTANT_TOOLS = TOOL_DEFINITIONS + [
                 "required": ["key", "value"],
             },
         },
-    }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "call_contact",
+            "description": "Позвонить контакту из записной книжки по имени. Возвращает телефон, если контакт найден.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "description": "Имя человека (как в контактах)"},
+                },
+                "required": ["name"],
+            },
+        },
+    },
 ]
 
 
 def _run_tool(db: Session, device_id: int, name: str, args: dict) -> dict:
     if name == "save_memory":
         return _save_memory(db, device_id, args.get("key", ""), args.get("value", ""))
+    if name == "call_contact":
+        return _call_contact(db, args.get("name", ""))
     handler = TOOL_DISPATCHER.get(name)
     if handler is None:
         return {"ok": False, "error": f"Неизвестный инструмент: {name}"}
@@ -224,6 +247,7 @@ def chat(
     ]
 
     final_reply = ""
+    call_phone = ""
     for _ in range(4):
         try:
             message = client.chat(messages, tools=ASSISTANT_TOOLS, temperature=0.4)
@@ -252,6 +276,8 @@ def chat(
             except json.JSONDecodeError:
                 args = {}
             result = _run_tool(db, device.id, name, args)
+            if name == "call_contact" and result.get("phone"):
+                call_phone = result["phone"]
             messages.append(
                 {
                     "role": "tool",
@@ -265,4 +291,4 @@ def chat(
     text = (final_reply or "").strip().strip('"')
     if not text:
         text = "Хорошо."
-    return {"text": text, "audio": _b64(_tts(text))}
+    return {"text": text, "audio": _b64(_tts(text)), "call_phone": call_phone}

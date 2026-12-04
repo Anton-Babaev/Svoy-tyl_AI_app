@@ -231,6 +231,22 @@ private fun WakeWordToggle() {
     var error by remember { mutableStateOf<String?>(null) }
     var heard by remember { mutableStateOf("") }
 
+    // После открытия приложения: если помощник был включён — автоматически возобновляем сервис
+    LaunchedEffect(Unit) {
+        if (WakeWordPrefs.isEnabled(context) &&
+            !WakeWordService.isRunning() &&
+            WakeWordModelManager.isReady(context)
+        ) {
+            try {
+                ContextCompat.startForegroundService(
+                    context,
+                    Intent(context, WakeWordService::class.java),
+                )
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     // Периодически читаем состояние сервиса (модель/ошибка/что услышал)
     LaunchedEffect(Unit) {
         while (true) {

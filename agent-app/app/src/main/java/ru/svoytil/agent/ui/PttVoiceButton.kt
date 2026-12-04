@@ -35,6 +35,7 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import ru.svoytil.agent.data.ApiClient
+import ru.svoytil.agent.service.WakeWordService
 import java.io.ByteArrayOutputStream
 
 /**
@@ -66,6 +67,8 @@ fun PttVoiceButton(
 
     fun stopAndTranscribe() {
         val wav = recorder.stop()
+        // микрофон освобождён — возвращаем прослушивание кодового слова
+        WakeWordService.resumeListening()
         // меньше ~0.15 c звука — не отправляем
         if (wav.size <= 44 + 4000) {
             return
@@ -117,7 +120,10 @@ fun PttVoiceButton(
                             onError("Нет доступа к микрофону")
                             return@detectTapGestures
                         }
+                        // освобождаем микрофон от wake-word на время записи
+                        WakeWordService.pauseListening()
                         if (!recorder.start()) {
+                            WakeWordService.resumeListening()
                             onError("Не удалось начать запись")
                             return@detectTapGestures
                         }

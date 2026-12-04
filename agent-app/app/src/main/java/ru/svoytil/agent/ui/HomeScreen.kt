@@ -1,9 +1,11 @@
 package ru.svoytil.agent.ui
 
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,9 +25,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,11 +44,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -53,6 +60,8 @@ import ru.svoytil.agent.data.ContentDraftDto
 import ru.svoytil.agent.data.ContentDraftUpdateRequest
 import ru.svoytil.agent.data.NewsDto
 import ru.svoytil.agent.data.TokenStore
+import ru.svoytil.agent.service.WakeWordModelManager
+import ru.svoytil.agent.service.WakeWordService
 
 private val LogoBlue = Color(0xFF2574A6)
 
@@ -192,6 +201,11 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
             }
         }
 
+        SectionDivider()
+
+        // Голосовой помощник «Джони» (офлайн wake-word)
+        WakeWordToggle()
+
         Spacer(Modifier.height(24.dp))
     }
 
@@ -200,6 +214,88 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
             onDismiss = { showAddDialog = false },
             onPick = { type -> showAddDialog = false; onManualCreate(type) },
         )
+    }
+}
+
+@Composable
+private fun WakeWordToggle() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var enabled by remember { mutableStateOf(WakeWordService.isRunning()) }
+    var downloading by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf(0) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Голосовой помощник «Джони»", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    when {
+                        downloading -> "Загрузка модели… $progress%"
+                        enabled -> "Слушаю микрофон"
+                        else -> "Выключен"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline,
+                )
+            }
+            Switch(
+                checked = enabled || downloading,
+                enabled = !downloading,
+                onCheckedChange = { on ->
+                    if (on) {
+                        scope.launch {
+                            error = null
+                            if (!WakeWordModelManager.isReady(context)) {
+                                downloading = true
+                                progress = 0
+                                try {
+                                    WakeWordModelManager.downloadAndExtract(context) { progress = it }
+                                } catch (e: Exception) {
+                                    error = "Не удалось скачать модель: ${e.message}"
+                                } finally {
+                                    downloading = false
+                                }
+                            }
+                            if (WakeWordModelManager.isReady(context)) {
+                                try {
+                                    ContextCompat.startForegroundService(
+                                        context,
+                                        Intent(context, WakeWordService::class.java),
+                                    )
+                                    enabled = true
+                                } catch (e: Exception) {
+                                    error = e.message
+                                }
+                            }
+                        }
+                    } else {
+                        context.stopService(Intent(context, WakeWordService::class.java))
+                        enabled = false
+                    }
+                },
+            )
+        }
+        if (downloading) {
+            Spacer(Modifier.height(6.dp))
+            LinearProgressIndicator(
+                progress = { progress / 100f },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (error != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                error!!,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
 }
 

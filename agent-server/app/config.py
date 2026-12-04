@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     DEEPSEEK_BASE_URL: str = "https://api.deepseek.com"
     DEEPSEEK_MODEL: str = "deepseek-chat"
 
+    # Yandex SpeechKit (распознавание речи с пунктуацией)
+    YANDEX_SPEECHKIT_API_KEY: str = ""
+    YANDEX_SPEECHKIT_FOLDER_ID: str = ""
+
     # Персонализация системного промпта (не хардкодим PII в коде)
     AGENT_USER_NAME: str = "Антон"
 
@@ -49,8 +53,8 @@ class Settings(BaseSettings):
 
     # Автообновление приложения
     PUBLIC_BASE_URL: str = "https://agent.svoy-til.ru"
-    LATEST_APP_VERSION_CODE: int = 61
-    LATEST_APP_VERSION_NAME: str = "0.12.47"
+    LATEST_APP_VERSION_CODE: int = 62
+    LATEST_APP_VERSION_NAME: str = "0.12.48"
     APK_DIR: str = "./uploads/apk"
 
     # Публикация новостей на сайт «Свой тыл» (Фаза 3)

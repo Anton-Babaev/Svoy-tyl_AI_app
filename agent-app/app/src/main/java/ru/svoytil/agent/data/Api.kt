@@ -185,6 +185,10 @@ data class ContentDraftUpdateRequest(
     @SerializedName("payload") val payload: Map<String, Any?>? = null,
 )
 
+data class TranscribeResponse(
+    @SerializedName("text") val text: String?,
+)
+
 data class ContentDraftDto(
     @SerializedName("id") val id: Long,
     @SerializedName("content_type") val contentType: String?,
@@ -238,6 +242,10 @@ interface AgentApi {
         @Path("id") id: Long,
         @Part file: MultipartBody.Part,
     ): PersonDto
+
+    @Multipart
+    @POST("transcribe")
+    suspend fun transcribe(@Part file: MultipartBody.Part): TranscribeResponse
 
     @GET("calendar/site")
     suspend fun siteEvents(): List<SiteEventDto>

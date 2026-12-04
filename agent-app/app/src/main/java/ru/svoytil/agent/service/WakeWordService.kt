@@ -356,18 +356,21 @@ class WakeWordService : Service() {
         for (i in slides.indices) {
             if (!running || !dialogueActive) break
             val current = next ?: narrate(slides[i], authors)
-            val latch = if (current?.audio != null) {
-                playBytesAsync(decodeB64(current.audio))
-            } else {
-                CountDownLatch(1).apply { countDown() }
-            }
+            val playback = if (current?.audio != null) startPlaybackAsync(decodeB64(current.audio)) else null
             // пока играет текущий слайд — готовим речь следующего
             next = if (i + 1 < slides.size) narrate(slides[i + 1], authors) else null
-            try {
-                latch.await(120, TimeUnit.SECONDS)
-            } catch (_: InterruptedException) {
+            if (playback != null) {
+                try {
+                    playback.first.await(120, TimeUnit.SECONDS)
+                } catch (_: InterruptedException) {
+                }
+                try {
+                    Thread.sleep(120)
+                } catch (_: InterruptedException) {
+                }
             }
-            if (i + 1 < slides.size && listenForStop(2500)) break
+            if (playback?.second?.get() == true) break // перебили голосом — останавливаемся
+            if (i + 1 < slides.size && listenForStop(2000)) break
         }
         if (dialogueActive) speakText("Презентация завершена.")
     }
@@ -388,39 +391,130 @@ class WakeWordService : Service() {
         }
     }
 
-    /** Запускает воспроизведение mp3 и возвращает защёлку, которая отпускается по завершении. */
-    private fun playBytesAsync(bytes: ByteArray): CountDownLatch {
-        val latch = CountDownLatch(1)
-        if (bytes.isEmpty()) {
-            latch.countDown()
-            return latch
-        }
+    /** Запускает воспроизведение mp3 с перебиванием: слушает «стоп»/«хватит»/кодовое слово и останавливает. */
+    private fun startPlaybackAsync(bytes: ByteArray): Pair<CountDownLatch, java.util.concurrent.atomic.AtomicBoolean>? {
+        if (bytes.isEmpty()) return null
         val f = File(cacheDir, "assistant_tts.mp3")
         f.writeBytes(bytes)
         val mp = MediaPlayer()
         try {
             mp.setDataSource(f.absolutePath)
             mp.prepare()
-            mp.setOnCompletionListener {
-                latch.countDown()
-                try {
-                    it.release()
-                } catch (_: Exception) {
-                }
-            }
-            mp.setOnErrorListener { _, _, _ ->
-                latch.countDown()
-                true
-            }
-            mp.start()
         } catch (_: Exception) {
-            latch.countDown()
             try {
                 mp.release()
             } catch (_: Exception) {
             }
+            return null
         }
-        return latch
+        val done = CountDownLatch(1)
+        val interrupted = java.util.concurrent.atomic.AtomicBoolean(false)
+
+        val listener = Thread {
+            try {
+                val m = model
+                if (m != null) {
+                    val sampleRate = 16000
+                    val minBuf = AudioRecord.getMinBufferSize(
+                        sampleRate,
+                        AudioFormat.CHANNEL_IN_MONO,
+                        AudioFormat.ENCODING_PCM_16BIT,
+                    )
+                    val bufSize = maxOf(minBuf, 4096)
+                    val rec = AudioRecord(
+                        MediaRecorder.AudioSource.MIC,
+                        sampleRate,
+                        AudioFormat.CHANNEL_IN_MONO,
+                        AudioFormat.ENCODING_PCM_16BIT,
+                        bufSize * 2,
+                    )
+                    if (rec.state == AudioRecord.STATE_INITIALIZED) {
+                        rec.startRecording()
+                        val recognizer = Recognizer(m, 16000.0f, """["стоп","хватит","вениамин евгеньевич","[unk]"]""")
+                        val buf = ByteArray(bufSize)
+                        while (done.count > 0 && running) {
+                            val n = try {
+                                rec.read(buf, 0, buf.size)
+                            } catch (_: Exception) {
+                                -1
+                            }
+                            if (n <= 0) continue
+                            val accepted = try {
+                                recognizer.acceptWaveForm(buf, n)
+                            } catch (_: Exception) {
+                                false
+                            }
+                            val text = try {
+                                org.json.JSONObject(if (accepted) recognizer.result else recognizer.partialResult)
+                                    .optString(if (accepted) "text" else "partial", "")
+                            } catch (_: Exception) {
+                                ""
+                            }
+                            if (text.isNotBlank() && (text.contains("стоп") || text.contains("хват") || text.contains("вениамин"))) {
+                                interrupted.set(true)
+                                try {
+                                    mp.stop()
+                                } catch (_: Exception) {
+                                }
+                                try {
+                                    mp.release()
+                                } catch (_: Exception) {
+                                }
+                                done.countDown()
+                                break
+                            }
+                        }
+                        try {
+                            rec.stop()
+                        } catch (_: Exception) {
+                        }
+                        try {
+                            rec.release()
+                        } catch (_: Exception) {
+                        }
+                        try {
+                            recognizer.close()
+                        } catch (_: Exception) {
+                        }
+                    } else {
+                        try {
+                            rec.release()
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+        listener.isDaemon = true
+        listener.start()
+
+        mp.setOnCompletionListener {
+            done.countDown()
+            try {
+                it.release()
+            } catch (_: Exception) {
+            }
+        }
+        mp.setOnErrorListener { _, _, _ ->
+            done.countDown()
+            true
+        }
+        mp.start()
+        return Pair(done, interrupted)
+    }
+
+    private fun playBytesInterruptible(bytes: ByteArray): Boolean {
+        val p = startPlaybackAsync(bytes) ?: return false
+        try {
+            p.first.await(90, TimeUnit.SECONDS)
+        } catch (_: InterruptedException) {
+        }
+        try {
+            Thread.sleep(120)
+        } catch (_: InterruptedException) {
+        }
+        return p.second.get()
     }
 
     /** Коротко слушает «стоп»/«пауза»/кодовое слово. Возвращает true, если надо остановиться. */
@@ -500,39 +594,13 @@ class WakeWordService : Service() {
     private fun playBase64(b64: String?) {
         val b = b64 ?: return
         try {
-            playBytes(Base64.decode(b, Base64.DEFAULT))
+            playBytesInterruptible(Base64.decode(b, Base64.DEFAULT))
         } catch (_: Exception) {
         }
     }
 
     private fun playBytes(bytes: ByteArray) {
-        if (bytes.isEmpty()) return
-        val f = File(cacheDir, "assistant_tts.mp3")
-        f.writeBytes(bytes)
-        val mp = MediaPlayer()
-        try {
-            mp.setDataSource(f.absolutePath)
-            mp.prepare()
-            val latch = CountDownLatch(1)
-            mp.setOnCompletionListener {
-                latch.countDown()
-                try {
-                    it.release()
-                } catch (_: Exception) {
-                }
-            }
-            mp.setOnErrorListener { _, _, _ ->
-                latch.countDown()
-                true
-            }
-            mp.start()
-            latch.await(90, TimeUnit.SECONDS)
-        } catch (_: Exception) {
-            try {
-                mp.release()
-            } catch (_: Exception) {
-            }
-        }
+        playBytesInterruptible(bytes)
     }
 
     /** Запись до паузы (тишины). Возвращает WAV или пустой массив, если речи не было. */

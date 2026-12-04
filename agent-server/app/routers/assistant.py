@@ -104,10 +104,49 @@ _GREET_PROMPT_NO_JOKES = (
 )
 
 
+_RU_LETTERS = {
+    "А": "а", "Б": "бэ", "В": "вэ", "Г": "гэ", "Д": "дэ", "Е": "е", "Ё": "ё",
+    "Ж": "жэ", "З": "зэ", "И": "и", "Й": "и краткое", "К": "ка", "Л": "эль",
+    "М": "эм", "Н": "эн", "О": "о", "П": "пэ", "Р": "эр", "С": "эс", "Т": "тэ",
+    "У": "у", "Ф": "эф", "Х": "ха", "Ц": "цэ", "Ч": "че", "Ш": "ша", "Щ": "ща",
+    "Ы": "ы", "Э": "э", "Ю": "ю", "Я": "я",
+}
+_EN_LETTERS = {
+    "A": "эй", "B": "би", "C": "си", "D": "ди", "E": "и", "F": "эф", "G": "джи",
+    "H": "эйч", "I": "ай", "J": "джей", "K": "кей", "L": "эл", "M": "эм",
+    "N": "эн", "O": "оу", "P": "пи", "Q": "кью", "R": "ар", "S": "эс",
+    "T": "ти", "U": "ю", "V": "ви", "W": "дабл ю", "X": "икс", "Y": "уай", "Z": "зед",
+}
+_ABBR_OVERRIDES = {
+    "SQLite": "эс кью лайт",
+    "PostgreSQL": "постгрес кью эл",
+    "JSON": "джей сон",
+    "UUID": "ю ю ай ди",
+    "HAL": "хал",
+    "ARM": "арм",
+}
+
+
+def _normalize_for_tts(text: str) -> str:
+    """Проговаривает аббревиатуры по буквам: УЗВ → у зэ вэ, ABC → эй би си."""
+    for k, v in _ABBR_OVERRIDES.items():
+        text = text.replace(k, v)
+
+    def repl(m: "re.Match[str]") -> str:
+        w = m.group(0)
+        letters = [_RU_LETTERS.get(c) or _EN_LETTERS.get(c) for c in w]
+        if all(letters):
+            return " ".join(letters)
+        return w
+
+    return re.sub(r"[А-ЯЁA-Z]{2,4}", repl, text)
+
+
 def _tts(text: str) -> bytes:
     """Синтез речи (Yandex SpeechKit, голос zahar) → mp3."""
     if not settings.YANDEX_SPEECHKIT_API_KEY:
         raise HTTPException(status_code=503, detail="Синтез речи не настроен (нет ключа Yandex)")
+    text = _normalize_for_tts(text)
     try:
         r = httpx.post(
             YANDEX_TTS_URL,

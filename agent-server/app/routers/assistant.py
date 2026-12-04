@@ -10,6 +10,7 @@ import base64
 import json
 import logging
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
@@ -20,7 +21,7 @@ from sqlalchemy.orm import Session
 from ..config import get_settings
 from ..database import get_db
 from ..deps import get_current_device
-from ..models import AssistantMemory, AssistantMessage, Device, Person
+from ..models import AssistantMemory, AssistantMessage, Device, Document, Person
 from ..services.llm import TOOL_DEFINITIONS, DeepSeekClient
 from ..services.tool_schemas import validate_tool_args
 from ..services.tools import TOOL_DISPATCHER
@@ -61,7 +62,7 @@ _SYSTEM = (
     "- Контент для сайта и соцсетей: новости, мероприятия, проекты, меры поддержки, сотрудники.\n"
     "- Контакты: запоминать людей, находить телефон и звонить (call_contact).\n"
     "- Презентации: сохранять слайды (save_slide) и озвучивать их (get_presentation).\n"
-    "- Документы: загрузка и скачивание файлов.\n"
+    "- Документы: загрузка и скачивание файлов; чтение текстовых файлов (.md/.txt) по имени — list_documents, read_document.\n"
     "- Открыть приложение на экране (open_app), если нужно что-то показать или вставить текст.\n"
     "\nПравила:\n"
     "- Если просят «открой приложение» или нужно показать экран — используй open_app и ответь «открываю».\n"
@@ -166,6 +167,31 @@ def _get_presentation(db: Session, device_id: int, name: str) -> dict:
     return {"ok": True, "slides": [r.value for r in rows]}
 
 
+def _list_documents(db: Session, device_id: int) -> dict:
+    docs = (
+        db.query(Document)
+        .filter(Document.device_id == device_id)
+        .order_by(Document.created_at.desc())
+        .all()
+    )
+    return {"ok": True, "documents": [d.filename for d in docs]}
+
+
+def _read_document(db: Session, device_id: int, name: str) -> dict:
+    doc = (
+        db.query(Document)
+        .filter(Document.device_id == device_id, Document.filename.ilike(f"%{name}%"))
+        .first()
+    )
+    if doc is None:
+        return {"ok": False, "error": f"Документ «{name}» не найден"}
+    try:
+        text = Path(doc.stored_path).read_text(encoding="utf-8", errors="replace")
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": f"Не удалось прочитать файл: {exc}"}
+    return {"ok": True, "text": text[:50000]}
+
+
 # Инструменты: те же, что у агента, плюс save_memory.
 ASSISTANT_TOOLS = TOOL_DEFINITIONS + [
     {
@@ -243,6 +269,28 @@ ASSISTANT_TOOLS = TOOL_DEFINITIONS + [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_documents",
+            "description": "Показать список загруженных документов (имена файлов).",
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "read_document",
+            "description": "Прочитать текстовый документ (например, .md или .txt) по имени файла. Возвращает его текст.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "description": "Имя файла (или его часть)"},
+                },
+                "required": ["name"],
+            },
+        },
+    },
 ]
 
 
@@ -257,6 +305,10 @@ def _run_tool(db: Session, device_id: int, name: str, args: dict) -> dict:
         return _get_presentation(db, device_id, args.get("name", ""))
     if name == "open_app":
         return {"ok": True, "open_app": True}
+    if name == "list_documents":
+        return _list_documents(db, device_id)
+    if name == "read_document":
+        return _read_document(db, device_id, args.get("name", ""))
     handler = TOOL_DISPATCHER.get(name)
     if handler is None:
         return {"ok": False, "error": f"Неизвестный инструмент: {name}"}

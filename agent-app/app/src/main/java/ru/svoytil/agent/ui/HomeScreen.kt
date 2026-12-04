@@ -1,6 +1,9 @@
 package ru.svoytil.agent.ui
 
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -269,26 +272,41 @@ private fun WakeWordToggle() {
                     if (on) {
                         scope.launch {
                             error = null
-                            if (!WakeWordModelManager.isReady(context)) {
-                                downloading = true
-                                progress = 0
+                            val hasOverlay = Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+                                Settings.canDrawOverlays(context)
+                            if (!hasOverlay) {
+                                error = "Разрешите «Поверх других приложений» и включите снова"
                                 try {
-                                    WakeWordModelManager.downloadAndExtract(context) { progress = it }
-                                } catch (e: Exception) {
-                                    error = "Не удалось скачать модель: ${e.message}"
-                                } finally {
-                                    downloading = false
-                                }
-                            }
-                            if (WakeWordModelManager.isReady(context)) {
-                                try {
-                                    ContextCompat.startForegroundService(
-                                        context,
-                                        Intent(context, WakeWordService::class.java),
+                                    context.startActivity(
+                                        Intent(
+                                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                            Uri.parse("package:${context.packageName}"),
+                                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                                     )
-                                    enabled = true
-                                } catch (e: Exception) {
-                                    error = e.message
+                                } catch (_: Exception) {
+                                }
+                            } else {
+                                if (!WakeWordModelManager.isReady(context)) {
+                                    downloading = true
+                                    progress = 0
+                                    try {
+                                        WakeWordModelManager.downloadAndExtract(context) { progress = it }
+                                    } catch (e: Exception) {
+                                        error = "Не удалось скачать модель: ${e.message}"
+                                    } finally {
+                                        downloading = false
+                                    }
+                                }
+                                if (WakeWordModelManager.isReady(context)) {
+                                    try {
+                                        ContextCompat.startForegroundService(
+                                            context,
+                                            Intent(context, WakeWordService::class.java),
+                                        )
+                                        enabled = true
+                                    } catch (e: Exception) {
+                                        error = e.message
+                                    }
                                 }
                             }
                         }

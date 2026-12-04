@@ -13,10 +13,15 @@ import androidx.fragment.app.FragmentActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -34,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.CoroutineScope
@@ -86,6 +92,7 @@ class MainActivity : FragmentActivity() {
                 }
 
                 var showUpdateDialog by remember { mutableStateOf(false) }
+                var updateProgress by remember { mutableIntStateOf(-1) }
                 val scope = rememberCoroutineScope()
 
                 // Проверка обновления APK с сервера
@@ -109,25 +116,47 @@ class MainActivity : FragmentActivity() {
                     AlertDialog(
                         onDismissRequest = { showUpdateDialog = false },
                         title = { Text("Доступно обновление") },
-                        text = { Text("На сервере новая версия приложения. Скачать и установить?") },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                showUpdateDialog = false
-                                scope.launch {
-                                    try {
-                                        AppUpdater.downloadAndInstall(this@MainActivity)
-                                    } catch (e: Exception) {
-                                        Toast.makeText(
-                                            this@MainActivity,
-                                            "Ошибка обновления: ${e.message}",
-                                            Toast.LENGTH_LONG,
-                                        ).show()
-                                    }
+                        text = {
+                            Column {
+                                Text("На сервере новая версия приложения. Скачать и установить?")
+                                if (updateProgress >= 0) {
+                                    Spacer(Modifier.height(10.dp))
+                                    LinearProgressIndicator(
+                                        progress = { updateProgress / 100f },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        "Скачивание… $updateProgress%",
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
                                 }
-                            }) { Text("Обновить") }
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(
+                                enabled = updateProgress < 0,
+                                onClick = {
+                                    scope.launch {
+                                        updateProgress = 0
+                                        try {
+                                            AppUpdater.downloadAndInstall(this@MainActivity) { p ->
+                                                updateProgress = p
+                                            }
+                                        } catch (e: Exception) {
+                                            updateProgress = -1
+                                            Toast.makeText(
+                                                this@MainActivity,
+                                                "Ошибка обновления: ${e.message}",
+                                                Toast.LENGTH_LONG,
+                                            ).show()
+                                        }
+                                    }
+                                },
+                            ) { Text(if (updateProgress >= 0) "Загрузка…" else "Обновить") }
                         },
                         dismissButton = {
-                            TextButton(onClick = { showUpdateDialog = false }) { Text("Позже") }
+                            TextButton(onClick = { showUpdateDialog = false; updateProgress = -1 }) { Text("Позже") }
                         },
                     )
                 }

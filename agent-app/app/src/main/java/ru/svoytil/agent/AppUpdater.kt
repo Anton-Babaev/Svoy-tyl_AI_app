@@ -24,7 +24,7 @@ object AppUpdater {
     }
 
     /** Скачивает APK с сервера, проверяет целостность (SHA-256) и запускает установку. */
-    suspend fun downloadAndInstall(context: Context) {
+    suspend fun downloadAndInstall(context: Context, onProgress: ((Int) -> Unit)? = null) {
         val latest = withContext(Dispatchers.IO) { ApiClient.api.latestVersion() }
         val url = latest.apkUrl ?: return
 
@@ -33,8 +33,21 @@ object AppUpdater {
             val request = Request.Builder().url(url).build()
             ApiClient.okHttpClient.newCall(request).execute().use { resp ->
                 if (!resp.isSuccessful) throw RuntimeException("Не удалось скачать APK (${resp.code})")
+                val total = resp.body?.contentLength() ?: -1L
                 resp.body?.byteStream()?.use { input ->
-                    file.outputStream().use { output -> input.copyTo(output) }
+                    file.outputStream().use { output ->
+                        val buffer = ByteArray(8192)
+                        var downloaded = 0L
+                        while (true) {
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            output.write(buffer, 0, n)
+                            downloaded += n
+                            if (total > 0) {
+                                onProgress?.invoke(((downloaded * 100) / total).toInt().coerceIn(0, 99))
+                            }
+                        }
+                    }
                 }
             }
 
@@ -49,6 +62,7 @@ object AppUpdater {
                 }
             }
         }
+        onProgress?.invoke(100)
         installApk(context, file)
     }
 

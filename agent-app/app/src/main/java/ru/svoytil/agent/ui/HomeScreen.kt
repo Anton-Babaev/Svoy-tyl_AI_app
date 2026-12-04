@@ -39,6 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -58,6 +59,8 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ru.svoytil.agent.AppUpdater
+import ru.svoytil.agent.BuildConfig
 import ru.svoytil.agent.R
 import ru.svoytil.agent.data.ApiClient
 import ru.svoytil.agent.data.ContentDraftDto
@@ -222,7 +225,7 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
                 onClick = { onOpenSection("assistant_settings") },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("⚙ Настройки помощника")
+                Text("⚙ Настройки")
             }
         }
 
@@ -399,8 +402,27 @@ private fun WakeWordToggle() {
 @Composable
 private fun AssistantSettingsSection(onBack: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var pauseMs by remember { mutableStateOf(WakeWordPrefs.pauseMs(context)) }
     var jokes by remember { mutableStateOf(WakeWordPrefs.jokes(context)) }
+    var updateState by remember { mutableStateOf("checking") } // checking | available | uptodate
+    var updateProgress by remember { mutableIntStateOf(-1) }
+    var updateError by remember { mutableStateOf<String?>(null) }
+
+    fun checkUpdates() {
+        scope.launch {
+            updateState = "checking"
+            updateError = null
+            try {
+                updateState = if (AppUpdater.isUpdateAvailable()) "available" else "uptodate"
+            } catch (e: Exception) {
+                updateError = e.message
+                updateState = "uptodate"
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) { checkUpdates() }
 
     Column(
         Modifier
@@ -413,7 +435,7 @@ private fun AssistantSettingsSection(onBack: () -> Unit) {
         Box(Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack) { Text("← Назад") }
             Text(
-                "Настройки помощника",
+                "Настройки",
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.align(Alignment.Center),
             )
@@ -460,6 +482,68 @@ private fun AssistantSettingsSection(onBack: () -> Unit) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline,
         )
+
+        Spacer(Modifier.height(20.dp))
+        Text("Обновление приложения", style = MaterialTheme.typography.titleSmall)
+        SettingRow("Текущая версия", BuildConfig.VERSION_NAME)
+
+        when (updateState) {
+            "available" -> {
+                if (updateProgress >= 0) {
+                    Spacer(Modifier.height(8.dp))
+                    LinearProgressIndicator(
+                        progress = { updateProgress / 100f },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Скачивание… $updateProgress%",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                } else {
+                    Spacer(Modifier.height(8.dp))
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                updateProgress = 0
+                                updateError = null
+                                try {
+                                    AppUpdater.downloadAndInstall(context) { p -> updateProgress = p }
+                                } catch (e: Exception) {
+                                    updateProgress = -1
+                                    updateError = e.message
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Скачать обновление") }
+                }
+            }
+            "checking" -> Text(
+                "Проверка обновлений…",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline,
+            )
+            else -> Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "Установлена последняя версия",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline,
+                )
+                TextButton(onClick = { checkUpdates() }) { Text("Проверить") }
+            }
+        }
+        if (updateError != null) {
+            Text(
+                updateError!!,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         Spacer(Modifier.height(72.dp))
     }
 }

@@ -95,7 +95,7 @@ class MainActivity : ComponentActivity() {
 
                 Box(Modifier.fillMaxSize().background(Color(0xFF1C1B1F))) {
                     Image(
-                        painter = painterResource(R.drawable.app_background),
+                        painter = painterResource(R.drawable.app_tri_bg),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize().navigationBarsPadding(),

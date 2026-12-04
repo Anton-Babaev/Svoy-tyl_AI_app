@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -132,10 +133,11 @@ fun ContactsScreen(onBack: (() -> Unit)? = null) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 if (onBack != null) {
                     Box(Modifier.fillMaxWidth().padding(16.dp)) {
-                        TextButton(onClick = { onBack() }) { Text("← Назад") }
+                        TextButton(onClick = { onBack() }) { Text("← Назад", color = Color.White) }
                         Text(
                             "Контакты",
                             style = MaterialTheme.typography.titleLarge,
+                            color = Color.White,
                             modifier = Modifier.align(Alignment.Center),
                         )
                     }

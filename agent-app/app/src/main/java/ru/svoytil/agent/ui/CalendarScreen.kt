@@ -126,10 +126,11 @@ fun CalendarScreen(openEventId: Long = -1L, onBack: (() -> Unit)? = null) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             if (onBack != null) {
                 Box(Modifier.fillMaxWidth()) {
-                    TextButton(onClick = { onBack() }) { Text("← Назад") }
+                    TextButton(onClick = { onBack() }) { Text("← Назад", color = Color.White) }
                     Text(
                         "Календарь",
                         style = MaterialTheme.typography.titleLarge,
+                        color = Color.White,
                         modifier = Modifier.align(Alignment.Center),
                     )
                 }

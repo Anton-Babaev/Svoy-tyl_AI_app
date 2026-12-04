@@ -430,7 +430,9 @@ class WakeWordService : Service() {
                     )
                     if (rec.state == AudioRecord.STATE_INITIALIZED) {
                         rec.startRecording()
-                        val recognizer = Recognizer(m, 16000.0f, """["стоп","хватит","вениамин евгеньевич","[unk]"]""")
+                        // Только кодовое слово и только финальный результат — иначе эхо речи
+                        // самого помощника даёт ложные срабатывания.
+                        val recognizer = Recognizer(m, 16000.0f, """["вениамин евгеньевич", "[unk]"]""")
                         val buf = ByteArray(bufSize)
                         while (done.count > 0 && running) {
                             val n = try {
@@ -444,13 +446,13 @@ class WakeWordService : Service() {
                             } catch (_: Exception) {
                                 false
                             }
+                            if (!accepted) continue // игнорируем частичные результаты
                             val text = try {
-                                org.json.JSONObject(if (accepted) recognizer.result else recognizer.partialResult)
-                                    .optString(if (accepted) "text" else "partial", "")
+                                org.json.JSONObject(recognizer.result).optString("text", "")
                             } catch (_: Exception) {
                                 ""
                             }
-                            if (text.isNotBlank() && (text.contains("стоп") || text.contains("хват") || text.contains("вениамин"))) {
+                            if (text.contains("вениамин")) {
                                 interrupted.set(true)
                                 try {
                                     mp.stop()

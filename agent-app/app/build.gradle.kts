@@ -12,8 +12,8 @@ android {
         applicationId = "ru.svoytil.agent"
         minSdk = 26
         targetSdk = 35
-        versionCode = 76
-        versionName = "0.12.62"
+        versionCode = 77
+        versionName = "0.12.63"
         buildConfigField("String", "API_BASE_URL", "\"https://agent.svoy-til.ru\"")
     }
 

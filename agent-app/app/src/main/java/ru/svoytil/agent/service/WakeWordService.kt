@@ -215,10 +215,7 @@ class WakeWordService : Service() {
                 if (wav.isEmpty()) continue
                 val text = transcribe(wav)
                 lastHeard = text
-                if (text.isBlank()) {
-                    speakText("Не расслышал, повторите, пожалуйста.")
-                    continue
-                }
+                if (text.isBlank()) continue  // просто ждём дальше, не перебивая
                 if (isStopCommand(text)) {
                     speakText("До связи, Антон Витальевич.")
                     break
@@ -497,8 +494,8 @@ class WakeWordService : Service() {
         val chunkMs = bufSize * 1000 / (sampleRate * 2)
         var silenceMs = 0
         var totalMs = 0
-        var anySpeech = false
-        val silenceThreshold = 400
+        var speechMs = 0
+        val silenceThreshold = 700
         while (running && totalMs < maxSeconds * 1000) {
             val n = try {
                 rec.read(buf, 0, buf.size)
@@ -509,13 +506,14 @@ class WakeWordService : Service() {
             pcm.write(buf, 0, n)
             val rms = rms(buf, n)
             if (rms >= silenceThreshold) {
-                anySpeech = true
+                speechMs += chunkMs
                 silenceMs = 0
-            } else if (anySpeech) {
+            } else {
                 silenceMs += chunkMs
             }
             totalMs += chunkMs
-            if (anySpeech && silenceMs >= pauseMs) break
+            // стоп: была реальная речь (>= 300 мс) и наступила пауза
+            if (speechMs >= 300 && silenceMs >= pauseMs) break
         }
         try {
             rec.stop()
@@ -525,7 +523,7 @@ class WakeWordService : Service() {
             rec.release()
         } catch (_: Exception) {
         }
-        if (!anySpeech) return ByteArray(0)
+        if (speechMs < 300) return ByteArray(0)
         return buildWav(pcm.toByteArray(), sampleRate, 1, 16)
     }
 

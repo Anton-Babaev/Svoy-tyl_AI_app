@@ -300,6 +300,9 @@ interface AgentApi {
     @POST("assistant/narrate")
     suspend fun assistantNarrate(@Body body: NarrateRequest): NarrateResponse
 
+    @POST("assistant/reset")
+    suspend fun assistantReset(): Response<Unit>
+
     @Multipart
     @POST("documents")
     suspend fun uploadDocument(@Part file: MultipartBody.Part): DocumentDto

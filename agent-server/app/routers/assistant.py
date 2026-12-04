@@ -63,6 +63,8 @@ _SYSTEM = (
     "Если он говорит «запомни», «сохрани это», «запиши в память» — обязательно сохрани ключевые факты через save_memory.\n"
     "4. Даты/время — ISO 8601 с +03:00.\n"
     "5. Не выдумывай факты; если не знаешь — честно скажи.\n"
+    "6. Всегда проверяй актуальное состояние через инструменты (list_documents, read_document и другие). "
+    "Не полагайся на прошлые ответы о файлах или данных — файл могли удалить, событие могли изменить.\n"
     "\nТвои возможности (если спросят «что ты умеешь» — перечисли их кратко по-русски):\n"
     "- Календарь: события, задачи, напоминания, дни рождения.\n"
     "- Контент для сайта и соцсетей: новости, мероприятия, проекты, меры поддержки, сотрудники.\n"
@@ -442,6 +444,17 @@ def narrate(
         except Exception as exc:  # noqa: BLE001
             logger.warning("narrate LLM failed: %s", exc)
     return {"text": narrated, "audio": _b64(_tts(narrated))}
+
+
+@router.post("/reset")
+def reset_history(
+    device: Device = Depends(get_current_device),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Очищает историю диалога (контекст сессии). Долговременная память (save_memory) сохраняется."""
+    db.query(AssistantMessage).filter(AssistantMessage.device_id == device.id).delete()
+    db.commit()
+    return {"ok": True}
 
 
 @router.get("/greet")

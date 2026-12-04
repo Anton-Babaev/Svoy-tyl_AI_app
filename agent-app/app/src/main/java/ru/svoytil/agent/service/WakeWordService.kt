@@ -219,6 +219,13 @@ class WakeWordService : Service() {
                 lastHeard = text
                 if (text.isBlank()) continue  // просто ждём дальше, не перебивая
                 if (isStopCommand(text)) {
+                    // завершение сессии: сбрасываем контекст диалога (память save_memory сохраняется)
+                    runBlocking {
+                        try {
+                            ApiClient.api.assistantReset()
+                        } catch (_: Exception) {
+                        }
+                    }
                     speakText("До связи, Антон Витальевич.")
                     break
                 }

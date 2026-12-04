@@ -64,6 +64,7 @@ import ru.svoytil.agent.data.ContentDraftUpdateRequest
 import ru.svoytil.agent.data.NewsDto
 import ru.svoytil.agent.data.TokenStore
 import ru.svoytil.agent.service.WakeWordModelManager
+import ru.svoytil.agent.service.WakeWordPrefs
 import ru.svoytil.agent.service.WakeWordService
 
 private val LogoBlue = Color(0xFF2574A6)
@@ -303,6 +304,7 @@ private fun WakeWordToggle() {
                                             context,
                                             Intent(context, WakeWordService::class.java),
                                         )
+                                        WakeWordPrefs.setEnabled(context, true)
                                         enabled = true
                                     } catch (e: Exception) {
                                         error = e.message
@@ -312,6 +314,7 @@ private fun WakeWordToggle() {
                         }
                     } else {
                         context.stopService(Intent(context, WakeWordService::class.java))
+                        WakeWordPrefs.setEnabled(context, false)
                         enabled = false
                     }
                 },

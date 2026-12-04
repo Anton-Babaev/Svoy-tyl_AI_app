@@ -48,6 +48,8 @@ async def transcribe(file: UploadFile = File(...)) -> dict[str, str]:
         "audio": {"content": base64.b64encode(audio).decode("ascii")},
     }
     headers = {"Authorization": f"Api-Key {settings.YANDEX_SPEECHKIT_API_KEY}"}
+    if settings.YANDEX_SPEECHKIT_FOLDER_ID:
+        headers["x-folder-id"] = settings.YANDEX_SPEECHKIT_FOLDER_ID
 
     try:
         async with httpx.AsyncClient(timeout=40.0) as client:

@@ -8,11 +8,19 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.util.UUID
 
-/** Одна запись в хранилище секретов. */
+/** Поле секрета: название (например, «Сервисный аккаунт») и значение. */
+data class SecretField(
+    val label: String = "",
+    val value: String = "",
+)
+
+/** Одна запись в хранилище секретов (может содержать несколько полей). */
 data class SecretItem(
     val id: String = "",
     val title: String = "",
+    /** Устаревшее одиночное поле — оставлено для миграции старого формата. */
     val value: String = "",
+    val fields: List<SecretField> = emptyList(),
     val note: String = "",
     val createdAt: Long = 0L,
 )
@@ -39,11 +47,19 @@ class SecretsStore(context: Context) {
 
     fun load(): List<SecretItem> {
         val json = prefs.getString(KEY_ITEMS, null) ?: return emptyList()
-        return try {
+        val raw = try {
             val type = object : TypeToken<List<SecretItem>>() {}.type
             gson.fromJson<List<SecretItem>>(json, type) ?: emptyList()
         } catch (_: Exception) {
-            emptyList()
+            return emptyList()
+        }
+        // Миграция старого формата (одно поле value → поле «Пароль»).
+        return raw.map { item ->
+            if (item.fields.isEmpty() && item.value.isNotBlank()) {
+                item.copy(fields = listOf(SecretField("Пароль", item.value)), value = "")
+            } else {
+                item
+            }
         }
     }
 
@@ -51,14 +67,14 @@ class SecretsStore(context: Context) {
         prefs.edit().putString(KEY_ITEMS, gson.toJson(items)).apply()
     }
 
-    fun add(title: String, value: String, note: String): List<SecretItem> {
+    fun add(title: String, fields: List<SecretField>, note: String): List<SecretItem> {
         val items = load().toMutableList()
         items.add(
             0,
             SecretItem(
                 id = UUID.randomUUID().toString(),
                 title = title,
-                value = value,
+                fields = fields,
                 note = note,
                 createdAt = System.currentTimeMillis(),
             ),

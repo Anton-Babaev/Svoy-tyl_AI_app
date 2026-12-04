@@ -7,8 +7,10 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +31,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import ru.svoytil.agent.data.SecretField
 import ru.svoytil.agent.data.SecretItem
 import ru.svoytil.agent.data.SecretsStore
 
@@ -80,8 +84,8 @@ fun SecretsScreen(onBack: () -> Unit) {
     if (adding) {
         SecretEditForm(
             initial = null,
-            onSave = { title, value, note ->
-                items = store.add(title, value, note)
+            onSave = { title, fields, note ->
+                items = store.add(title, fields, note)
                 adding = false
             },
             onCancel = { adding = false },
@@ -93,8 +97,8 @@ fun SecretsScreen(onBack: () -> Unit) {
     if (current != null) {
         SecretEditForm(
             initial = current,
-            onSave = { title, value, note ->
-                items = store.update(current.copy(title = title, value = value, note = note))
+            onSave = { title, fields, note ->
+                items = store.update(current.copy(title = title, fields = fields, note = note))
                 editing = null
             },
             onDelete = {
@@ -188,12 +192,22 @@ private fun SecretCard(item: SecretItem, onClick: () -> Unit) {
                 item.title.ifBlank { "Без названия" },
                 style = MaterialTheme.typography.titleSmall,
             )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "••••••••",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.outline,
-            )
+            item.fields.take(3).forEach { f ->
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    "${f.label.ifBlank { "Поле" }}: ••••••",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline,
+                )
+            }
+            if (item.fields.size > 3) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    "+${item.fields.size - 3} поля",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline,
+                )
+            }
         }
     }
 }
@@ -201,15 +215,19 @@ private fun SecretCard(item: SecretItem, onClick: () -> Unit) {
 @Composable
 private fun SecretEditForm(
     initial: SecretItem?,
-    onSave: (String, String, String) -> Unit,
+    onSave: (String, List<SecretField>, String) -> Unit,
     onCancel: () -> Unit,
     onDelete: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var title by remember { mutableStateOf(initial?.title ?: "") }
-    var value by remember { mutableStateOf(initial?.value ?: "") }
     var note by remember { mutableStateOf(initial?.note ?: "") }
-    var showValue by remember { mutableStateOf(initial == null) }
+    var revealAll by remember { mutableStateOf(false) }
+    val fields = remember {
+        mutableStateListOf<SecretField>().apply {
+            addAll(initial?.fields?.takeIf { it.isNotEmpty() } ?: listOf(SecretField("Пароль", "")))
+        }
+    }
 
     Box(
         Modifier
@@ -241,21 +259,48 @@ private fun SecretEditForm(
                 label = { Text("Название") },
                 singleLine = true,
             )
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = value,
-                onValueChange = { value = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Пароль / ключ") },
-                visualTransformation = if (showValue) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = {
-                    TextButton(onClick = { showValue = !showValue }) {
-                        Text(if (showValue) "🙈" else "👁")
+            Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Поля", style = MaterialTheme.typography.titleSmall)
+                TextButton(onClick = { revealAll = !revealAll }) {
+                    Text(if (revealAll) "🙈 Скрыть" else "👁 Показать")
+                }
+            }
+            fields.forEachIndexed { i, f ->
+                Column(Modifier.padding(vertical = 4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = f.label,
+                            onValueChange = { fields[i] = f.copy(label = it) },
+                            modifier = Modifier.weight(1f),
+                            label = { Text("Название поля") },
+                            placeholder = { Text("Сервисный аккаунт") },
+                            singleLine = true,
+                        )
+                        if (fields.size > 1) {
+                            TextButton(onClick = { fields.removeAt(i) }) { Text("✕") }
+                        }
                     }
-                },
-                singleLine = true,
-            )
-            Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(4.dp))
+                    OutlinedTextField(
+                        value = f.value,
+                        onValueChange = { fields[i] = f.copy(value = it) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Значение") },
+                        visualTransformation = if (revealAll) VisualTransformation.None else PasswordVisualTransformation(),
+                        singleLine = true,
+                    )
+                }
+            }
+            TextButton(
+                onClick = { fields.add(SecretField("", "")) },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("＋ Добавить поле") }
+            Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it },
@@ -265,16 +310,21 @@ private fun SecretEditForm(
             )
             Spacer(Modifier.height(16.dp))
             Button(
-                onClick = { onSave(title.trim(), value.trim(), note.trim()) },
-                enabled = title.isNotBlank() && value.isNotBlank(),
+                onClick = {
+                    val clean = fields
+                        .filter { it.label.isNotBlank() || it.value.isNotBlank() }
+                        .map { SecretField(it.label.trim(), it.value.trim()) }
+                    onSave(title.trim(), clean, note.trim())
+                },
+                enabled = title.isNotBlank() && fields.any { it.value.isNotBlank() },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Сохранить") }
             if (initial != null) {
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(
-                    onClick = { copyToClipboard(context, value) },
+                    onClick = { copySecretToClipboard(context, initial) },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("📋 Скопировать") }
+                ) { Text("📋 Скопировать всё") }
             }
             if (onDelete != null) {
                 Spacer(Modifier.height(8.dp))
@@ -287,7 +337,14 @@ private fun SecretEditForm(
     }
 }
 
-private fun copyToClipboard(context: Context, text: String) {
+private fun copySecretToClipboard(context: Context, item: SecretItem) {
+    val text = buildString {
+        if (item.title.isNotBlank()) appendLine(item.title)
+        item.fields.forEach { f ->
+            if (f.label.isNotBlank()) appendLine("${f.label}: ${f.value}") else appendLine(f.value)
+        }
+        if (item.note.isNotBlank()) appendLine(item.note)
+    }.trim()
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     cm.setPrimaryClip(ClipData.newPlainText("secret", text))
 }

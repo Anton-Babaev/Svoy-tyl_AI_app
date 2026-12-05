@@ -56,7 +56,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
-fun CalendarScreen(openEventId: Long = -1L, onBack: (() -> Unit)? = null) {
+fun CalendarScreen(openEventId: Long = -1L, openDay: String? = null, onBack: (() -> Unit)? = null) {
     var month by remember { mutableStateOf(YearMonth.now()) }
     var selectedDay by remember { mutableStateOf<LocalDate?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
@@ -72,7 +72,16 @@ fun CalendarScreen(openEventId: Long = -1L, onBack: (() -> Unit)? = null) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    LaunchedEffect(openEventId) {
+    LaunchedEffect(openEventId, openDay) {
+        if (openDay != null) {
+            try {
+                val d = LocalDate.parse(openDay)
+                selectedDay = d
+                month = YearMonth.from(d)
+            } catch (e: Exception) {
+                // невалидная дата — игнорируем
+            }
+        }
         if (openEventId > 0) {
             try {
                 viewingEvent = withContext(Dispatchers.IO) { ApiClient.api.getEvent(openEventId) }
@@ -106,9 +115,9 @@ fun CalendarScreen(openEventId: Long = -1L, onBack: (() -> Unit)? = null) {
             val start = month.atDay(1).toString()
             val end = month.plusMonths(1).atDay(1).toString()
             events = withContext(Dispatchers.IO) { ApiClient.api.calendarRange(start, end) }
-                .filter { it.kind == "task" || it.kind == "birthday" }
+                .filter { it.kind == "task" || it.kind == "reminder" || it.kind == "event" || it.kind == "birthday" }
             upcoming = withContext(Dispatchers.IO) { ApiClient.api.upcoming("week") }
-                .filter { it.kind == "task" || it.kind == "birthday" }
+                .filter { it.kind == "task" || it.kind == "reminder" || it.kind == "event" || it.kind == "birthday" }
             error = null
         } catch (e: Exception) {
             error = e.message

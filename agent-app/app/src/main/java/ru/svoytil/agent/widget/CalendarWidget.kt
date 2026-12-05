@@ -51,6 +51,7 @@ import ru.svoytil.agent.data.CalendarEventDto
 import ru.svoytil.agent.data.TokenStore
 
 private val DeltaKey = ActionParameters.Key<Int>("delta")
+private val DayKey = ActionParameters.Key<String>("open_day")
 private val OffsetKey = intPreferencesKey("offset")
 
 private object EventCache {
@@ -124,7 +125,7 @@ class CalendarWidget : GlanceAppWidget() {
         return try {
             ApiClient.init { TokenStore(context).token }
             val all = withContext(Dispatchers.IO) { ApiClient.api.upcoming("month") }
-            val filtered = all.filter { it.kind == "task" || it.kind == "birthday" }
+            val filtered = all.filter { it.kind == "task" || it.kind == "reminder" || it.kind == "event" || it.kind == "birthday" }
             EventCache.events = filtered
             EventCache.timestamp = now
             filtered
@@ -233,7 +234,15 @@ class CalendarWidget : GlanceAppWidget() {
                                     contentAlignment = Alignment.TopCenter
                                 ) {
                                     if (inMonth) {
-                                        Column(GlanceModifier.fillMaxSize()) {
+                                        Column(
+                                            GlanceModifier
+                                                .fillMaxSize()
+                                                .clickable(
+                                                    actionStartActivity<MainActivity>(
+                                                        actionParametersOf(DayKey to key)
+                                                    )
+                                                )
+                                        ) {
                                         Text(
                                             dayNum.toString(),
                                             modifier = GlanceModifier.fillMaxWidth().padding(top = 2.dp),

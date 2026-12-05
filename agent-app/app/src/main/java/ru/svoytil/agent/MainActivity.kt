@@ -74,6 +74,7 @@ class MainActivity : FragmentActivity() {
         )
         val tokenStore = (application as App).tokenStore
         val initialEventId = intent.getLongExtra("event_id", -1L)
+        val initialOpenDay = intent.getStringExtra("open_day")
         setContent {
             MaterialTheme {
                 // Запрашиваем разрешения при первом запуске
@@ -110,7 +111,7 @@ class MainActivity : FragmentActivity() {
                         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
                     )
 
-                    HomeScreen(tokenStore, openEventId = initialEventId)
+                    HomeScreen(tokenStore, openEventId = initialEventId, openDay = initialOpenDay)
 
                     if (showUpdateDialog) {
                     AlertDialog(

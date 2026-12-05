@@ -28,6 +28,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -53,6 +55,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
@@ -75,10 +78,10 @@ private val LogoBlue = Color(0xFF2574A6)
 
 /** Главная страница-дашборд + проваливание в разделы. */
 @Composable
-fun HomeScreen(tokenStore: TokenStore, openEventId: Long = -1L) {
+fun HomeScreen(tokenStore: TokenStore, openEventId: Long = -1L, openDay: String? = null) {
     var registered by remember { mutableStateOf(tokenStore.isRegistered) }
     var manualType by remember { mutableStateOf<String?>(null) }
-    var section by remember { mutableStateOf<String?>(null) }
+    var section by remember { mutableStateOf(if (openDay != null) "calendar" else null) }
 
     if (!registered) {
         RegistrationForm(tokenStore = tokenStore, onRegistered = { registered = true })
@@ -100,12 +103,13 @@ fun HomeScreen(tokenStore: TokenStore, openEventId: Long = -1L) {
 
     when (section) {
         "approval" -> ApprovalSection(onBack = { section = null })
-        "calendar" -> CalendarScreen(openEventId = openEventId, onBack = { section = null })
+        "calendar" -> CalendarScreen(openEventId = openEventId, openDay = openDay, onBack = { section = null })
         "contacts" -> ContactsScreen(onBack = { section = null })
         "secrets" -> SecretsScreen(onBack = { section = null })
-        "assistant_settings" -> AssistantSettingsSection(onBack = { section = null })
+        "assistant_settings" -> AssistantSettingsSection(onOpenSection = { section = it }, onBack = { section = null })
         "documents" -> DocumentsScreen(onBack = { section = null })
         "dialogue" -> DialogueScreen(onBack = { section = null })
+        "features" -> FeaturesScreen(onBack = { section = null })
         else -> Dashboard(onOpenSection = { section = it }, onManualCreate = { manualType = it })
     }
 }
@@ -114,6 +118,7 @@ fun HomeScreen(tokenStore: TokenStore, openEventId: Long = -1L) {
 private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) -> Unit) {
     var pendingCount by remember { mutableStateOf(0) }
     var showAddDialog by remember { mutableStateOf(false) }
+    var menuExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         try {
@@ -132,16 +137,46 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
     ) {
-        // Логотип ассоциации — сверху по центру
+        // Логотип по центру + гамбургер-меню справа сверху
         Box(
             Modifier.fillMaxWidth().padding(top = 4.dp),
-            contentAlignment = Alignment.Center,
         ) {
             Image(
                 painter = painterResource(R.drawable.logo),
                 contentDescription = "Логотип",
-                modifier = Modifier.size(256.dp),
+                modifier = Modifier.size(256.dp).align(Alignment.Center),
             )
+            TextButton(
+                onClick = { menuExpanded = true },
+                modifier = Modifier.align(Alignment.TopEnd),
+            ) {
+                Text("☰", fontSize = 24.sp, color = LogoBlue)
+            }
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+            ) {
+                DropdownMenuItem(
+                    text = { Text("Календарь") },
+                    onClick = { menuExpanded = false; onOpenSection("calendar") },
+                )
+                DropdownMenuItem(
+                    text = { Text("Секреты") },
+                    onClick = { menuExpanded = false; onOpenSection("secrets") },
+                )
+                DropdownMenuItem(
+                    text = { Text("Документы") },
+                    onClick = { menuExpanded = false; onOpenSection("documents") },
+                )
+                DropdownMenuItem(
+                    text = { Text("Диалог с помощником") },
+                    onClick = { menuExpanded = false; onOpenSection("dialogue") },
+                )
+                DropdownMenuItem(
+                    text = { Text("Настройки") },
+                    onClick = { menuExpanded = false; onOpenSection("assistant_settings") },
+                )
+            }
         }
 
         // Поиск — сверху
@@ -175,19 +210,6 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
 
         SectionDivider()
 
-        // Календарь (кнопка)
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            Button(
-                onClick = { onOpenSection("calendar") },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = LogoBlue),
-            ) {
-                Text("Календарь")
-            }
-        }
-
-        SectionDivider()
-
         // Контакты (кнопка)
         Column(Modifier.padding(horizontal = 16.dp)) {
             Button(
@@ -201,58 +223,8 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
 
         SectionDivider()
 
-        // Секреты (последняя кнопка)
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            Button(
-                onClick = { onOpenSection("secrets") },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = LogoBlue),
-            ) {
-                Text("Секреты")
-            }
-        }
-
-        SectionDivider()
-
-        // Голосовой помощник «Вениамин Евгеньевич» (офлайн wake-word)
+        // Голосовой помощник «Вениамин Евгеньевич» — в самый низ
         WakeWordToggle()
-
-        SectionDivider()
-
-        // Настройки помощника
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            OutlinedButton(
-                onClick = { onOpenSection("assistant_settings") },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("⚙ Настройки")
-            }
-        }
-
-        SectionDivider()
-
-        // Документы
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            Button(
-                onClick = { onOpenSection("documents") },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = LogoBlue),
-            ) {
-                Text("Документы")
-            }
-        }
-
-        SectionDivider()
-
-        // Диалог с помощником (текст)
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            OutlinedButton(
-                onClick = { onOpenSection("dialogue") },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("💬 Диалог с помощником")
-            }
-        }
 
         Spacer(Modifier.height(24.dp))
     }
@@ -400,7 +372,7 @@ private fun WakeWordToggle() {
 
 /** Экран настроек голосового помощника. */
 @Composable
-private fun AssistantSettingsSection(onBack: () -> Unit) {
+private fun AssistantSettingsSection(onOpenSection: (String) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var pauseMs by remember { mutableStateOf(WakeWordPrefs.pauseMs(context)) }
@@ -482,6 +454,14 @@ private fun AssistantSettingsSection(onBack: () -> Unit) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.outline,
         )
+
+        Spacer(Modifier.height(16.dp))
+        OutlinedButton(
+            onClick = { onOpenSection("features") },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("✨ Фичи — что поправить/добавить")
+        }
 
         Spacer(Modifier.height(20.dp))
         Text("Обновление приложения", style = MaterialTheme.typography.titleSmall)

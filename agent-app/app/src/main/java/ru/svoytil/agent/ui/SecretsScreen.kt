@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -223,6 +224,7 @@ private fun SecretEditForm(
     var title by remember { mutableStateOf(initial?.title ?: "") }
     var note by remember { mutableStateOf(initial?.note ?: "") }
     var revealAll by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
     val fields = remember {
         mutableStateListOf<SecretField>().apply {
             addAll(initial?.fields?.takeIf { it.isNotEmpty() } ?: listOf(SecretField("Пароль", "")))
@@ -328,11 +330,31 @@ private fun SecretEditForm(
             }
             if (onDelete != null) {
                 Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = { showDeleteConfirm = true },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Text("Удалить", color = MaterialTheme.colorScheme.error)
                 }
             }
             Spacer(Modifier.height(72.dp))
+        }
+
+        if (showDeleteConfirm) {
+            AlertDialog(
+                onDismissRequest = { showDeleteConfirm = false },
+                title = { Text("Удалить секрет?") },
+                text = { Text("Это действие нельзя отменить.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showDeleteConfirm = false
+                        onDelete?.invoke()
+                    }) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeleteConfirm = false }) { Text("Отмена") }
+                },
+            )
         }
     }
 }

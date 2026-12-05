@@ -27,7 +27,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "create_reminder",
-            "description": "Создать личное напоминание в календаре пользователя.",
+            "description": "Создать напоминание на конкретное время. Используй, когда пользователь просит «напомни» / «напомни мне».",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -64,7 +64,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "create_task",
-            "description": "Создать задачу (todo) в календаре, с опциональным сроком выполнения.",
+            "description": "Создать задачу (todo) в календаре, с опциональным сроком выполнения. Используй, когда пользователь просит «создать/добавить задачу» или называет дело, которое нужно сделать.",
             "parameters": {
                 "type": "object",
                 "properties": {

@@ -198,6 +198,21 @@ class Document(Base):
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class FeatureRequest(Base):
+    """Запрос на доработку/исправление приложения (раздел «Фичи»)."""
+
+    __tablename__ = "feature_requests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), index=True)
+    category: Mapped[str] = mapped_column(String(20), default="feature")  # bug | feature | improvement
+    title: Mapped[str] = mapped_column(String(255))
+    description: Mapped[str] = mapped_column(Text, default="")
+    priority: Mapped[str] = mapped_column(String(10), default="medium")  # high | medium | low
+    status: Mapped[str] = mapped_column(String(20), default="new")  # new | done
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class Person(Base):
     """Сохранённый контакт (личная CRM): человек и заметки о нём."""
 

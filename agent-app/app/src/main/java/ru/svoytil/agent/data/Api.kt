@@ -230,6 +230,22 @@ data class DocumentDto(
     @SerializedName("size_bytes") val sizeBytes: Int?,
 )
 
+data class FeatureRequestDto(
+    @SerializedName("id") val id: Long,
+    @SerializedName("category") val category: String?,
+    @SerializedName("title") val title: String?,
+    @SerializedName("description") val description: String?,
+    @SerializedName("priority") val priority: String?,
+    @SerializedName("status") val status: String?,
+)
+
+data class FeatureRequestIn(
+    @SerializedName("category") val category: String,
+    @SerializedName("title") val title: String,
+    @SerializedName("description") val description: String,
+    @SerializedName("priority") val priority: String,
+)
+
 data class ContentDraftDto(
     @SerializedName("id") val id: Long,
     @SerializedName("content_type") val contentType: String?,
@@ -315,6 +331,15 @@ interface AgentApi {
 
     @DELETE("documents/{id}")
     suspend fun deleteDocument(@Path("id") id: Long): Response<Unit>
+
+    @POST("features")
+    suspend fun createFeature(@Body body: FeatureRequestIn): FeatureRequestDto
+
+    @GET("features")
+    suspend fun listFeatures(): List<FeatureRequestDto>
+
+    @DELETE("features/{id}")
+    suspend fun deleteFeature(@Path("id") id: Long): Response<Unit>
 
     @GET("calendar/site")
     suspend fun siteEvents(): List<SiteEventDto>

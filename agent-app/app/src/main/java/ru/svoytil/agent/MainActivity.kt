@@ -76,7 +76,7 @@ class MainActivity : FragmentActivity() {
         val initialEventId = intent.getLongExtra("event_id", -1L)
         val initialOpenDay = intent.getStringExtra("open_day")
         setContent {
-            MaterialTheme {
+            AppTheme {
                 // Запрашиваем разрешения при первом запуске
                 val permissionLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestMultiplePermissions()

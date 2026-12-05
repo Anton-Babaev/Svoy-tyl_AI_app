@@ -146,36 +146,35 @@ private fun Dashboard(onOpenSection: (String) -> Unit, onManualCreate: (String) 
                 contentDescription = "Логотип",
                 modifier = Modifier.size(256.dp).align(Alignment.Center),
             )
-            TextButton(
-                onClick = { menuExpanded = true },
-                modifier = Modifier.align(Alignment.TopEnd),
-            ) {
-                Text("☰", fontSize = 24.sp, color = LogoBlue)
-            }
-            DropdownMenu(
-                expanded = menuExpanded,
-                onDismissRequest = { menuExpanded = false },
-            ) {
-                DropdownMenuItem(
-                    text = { Text("Календарь") },
-                    onClick = { menuExpanded = false; onOpenSection("calendar") },
-                )
-                DropdownMenuItem(
-                    text = { Text("Секреты") },
-                    onClick = { menuExpanded = false; onOpenSection("secrets") },
-                )
-                DropdownMenuItem(
-                    text = { Text("Документы") },
-                    onClick = { menuExpanded = false; onOpenSection("documents") },
-                )
-                DropdownMenuItem(
-                    text = { Text("Диалог с помощником") },
-                    onClick = { menuExpanded = false; onOpenSection("dialogue") },
-                )
-                DropdownMenuItem(
-                    text = { Text("Настройки") },
-                    onClick = { menuExpanded = false; onOpenSection("assistant_settings") },
-                )
+            Box(Modifier.align(Alignment.TopEnd)) {
+                TextButton(onClick = { menuExpanded = true }) {
+                    Text("☰", fontSize = 24.sp, color = LogoBlue)
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Календарь") },
+                        onClick = { menuExpanded = false; onOpenSection("calendar") },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Секреты") },
+                        onClick = { menuExpanded = false; onOpenSection("secrets") },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Документы") },
+                        onClick = { menuExpanded = false; onOpenSection("documents") },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Диалог с помощником") },
+                        onClick = { menuExpanded = false; onOpenSection("dialogue") },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Настройки") },
+                        onClick = { menuExpanded = false; onOpenSection("assistant_settings") },
+                    )
+                }
             }
         }
 

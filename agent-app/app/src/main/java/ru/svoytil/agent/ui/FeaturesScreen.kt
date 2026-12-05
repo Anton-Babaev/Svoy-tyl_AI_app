@@ -42,7 +42,6 @@ import ru.svoytil.agent.data.FeatureRequestIn
 private val CategoryLabels = listOf(
     "bug" to "Баг",
     "feature" to "Фича",
-    "improvement" to "Улучшение",
 )
 private val PriorityLabels = listOf(
     "high" to "Важно",

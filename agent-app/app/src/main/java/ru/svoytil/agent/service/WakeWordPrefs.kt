@@ -9,6 +9,7 @@ object WakeWordPrefs {
     private const val KEY_PAUSE_MS = "pause_ms"
     private const val KEY_JOKES = "jokes"
     private const val KEY_VOICE = "voice"
+    private const val KEY_NOTIFICATIONS = "notifications"
 
     fun isEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, false)
@@ -43,5 +44,14 @@ object WakeWordPrefs {
     fun setVoice(context: Context, value: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(KEY_VOICE, value).apply()
+    }
+
+    /** Показывать ли уведомления помощника («Слушаю…»). По умолчанию true. */
+    fun notifications(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_NOTIFICATIONS, true)
+
+    fun setNotifications(context: Context, value: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_NOTIFICATIONS, value).apply()
     }
 }

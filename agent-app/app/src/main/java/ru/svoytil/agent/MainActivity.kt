@@ -75,6 +75,7 @@ class MainActivity : FragmentActivity() {
         val tokenStore = (application as App).tokenStore
         val initialEventId = intent.getLongExtra("event_id", -1L)
         val initialOpenDay = intent.getStringExtra("open_day")
+        ThemeState.dark = ThemePrefs.isDark(this)
         setContent {
             AppTheme {
                 // Запрашиваем разрешения при первом запуске

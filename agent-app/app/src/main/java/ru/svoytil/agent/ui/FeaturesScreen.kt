@@ -1,5 +1,6 @@
 package ru.svoytil.agent.ui
 
+import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -43,24 +45,28 @@ private val CategoryLabels = listOf(
     "bug" to "Баг",
     "feature" to "Фича",
 )
-private val PriorityLabels = listOf(
-    "high" to "Важно",
-    "medium" to "Средне",
-    "low" to "Не срочно",
-)
 
 /** Раздел «Фичи»: форма-опросник для запросов на доработку/исправление. */
 @Composable
 fun FeaturesScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val draftPrefs = remember { context.getSharedPreferences("features_draft", Context.MODE_PRIVATE) }
     val scope = rememberCoroutineScope()
     var items by remember { mutableStateOf<List<FeatureRequestDto>>(emptyList()) }
     var category by remember { mutableStateOf("feature") }
-    var priority by remember { mutableStateOf("medium") }
-    var title by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
+    var title by remember { mutableStateOf(draftPrefs.getString("title", "") ?: "") }
+    var description by remember { mutableStateOf(draftPrefs.getString("description", "") ?: "") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var loaded by remember { mutableStateOf(false) }
+
+    fun saveDraft() {
+        draftPrefs.edit().putString("title", title).putString("description", description).apply()
+    }
+
+    fun clearDraft() {
+        draftPrefs.edit().remove("title").remove("description").apply()
+    }
 
     fun reload() {
         scope.launch {
@@ -82,11 +88,12 @@ fun FeaturesScreen(onBack: () -> Unit) {
             try {
                 withContext(Dispatchers.IO) {
                     ApiClient.api.createFeature(
-                        FeatureRequestIn(category, title.trim(), description.trim(), priority),
+                        FeatureRequestIn(category, title.trim(), description.trim(), "medium"),
                     )
                 }
                 title = ""
                 description = ""
+                clearDraft()
                 reload()
             } catch (e: Exception) {
                 error = e.message
@@ -143,27 +150,15 @@ fun FeaturesScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = title,
-            onValueChange = { title = it },
+            onValueChange = { title = it; saveDraft() },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Короткое название") },
         )
 
         Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth()) {
-            PriorityLabels.forEach { (value, label) ->
-                FilterChip(
-                    selected = priority == value,
-                    onClick = { priority = value },
-                    label = { Text(label) },
-                    modifier = Modifier.padding(end = 6.dp),
-                )
-            }
-        }
-
-        Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = description,
-            onValueChange = { description = it },
+            onValueChange = { description = it; saveDraft() },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Подробное описание") },
             minLines = 3,
@@ -204,9 +199,8 @@ fun FeaturesScreen(onBack: () -> Unit) {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             val catLabel = CategoryLabels.firstOrNull { it.first == f.category }?.second ?: f.category
-                            val priLabel = PriorityLabels.firstOrNull { it.first == f.priority }?.second ?: f.priority
                             Text(
-                                "[$catLabel · $priLabel]",
+                                "[$catLabel]",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.outline,
                             )

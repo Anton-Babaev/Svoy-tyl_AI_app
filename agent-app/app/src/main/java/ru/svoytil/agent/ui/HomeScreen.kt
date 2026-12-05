@@ -65,6 +65,8 @@ import kotlinx.coroutines.withContext
 import ru.svoytil.agent.AppUpdater
 import ru.svoytil.agent.BuildConfig
 import ru.svoytil.agent.R
+import ru.svoytil.agent.ThemePrefs
+import ru.svoytil.agent.ThemeState
 import ru.svoytil.agent.data.ApiClient
 import ru.svoytil.agent.data.ContentDraftDto
 import ru.svoytil.agent.data.ContentDraftUpdateRequest
@@ -376,6 +378,7 @@ private fun AssistantSettingsSection(onOpenSection: (String) -> Unit, onBack: ()
     val scope = rememberCoroutineScope()
     var pauseMs by remember { mutableStateOf(WakeWordPrefs.pauseMs(context)) }
     var jokes by remember { mutableStateOf(WakeWordPrefs.jokes(context)) }
+    var notifications by remember { mutableStateOf(WakeWordPrefs.notifications(context)) }
     var updateState by remember { mutableStateOf("checking") } // checking | available | uptodate
     var updateProgress by remember { mutableIntStateOf(-1) }
     var updateError by remember { mutableStateOf<String?>(null) }
@@ -443,6 +446,38 @@ private fun AssistantSettingsSection(onOpenSection: (String) -> Unit, onBack: ()
                 onCheckedChange = {
                     jokes = it
                     WakeWordPrefs.setJokes(context, it)
+                },
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text("Уведомления помощника", style = MaterialTheme.typography.titleSmall)
+            Switch(
+                checked = notifications,
+                onCheckedChange = {
+                    notifications = it
+                    WakeWordPrefs.setNotifications(context, it)
+                },
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text("Тёмная тема", style = MaterialTheme.typography.titleSmall)
+            Switch(
+                checked = ThemeState.dark,
+                onCheckedChange = {
+                    ThemeState.dark = it
+                    ThemePrefs.setDark(context, it)
                 },
             )
         }

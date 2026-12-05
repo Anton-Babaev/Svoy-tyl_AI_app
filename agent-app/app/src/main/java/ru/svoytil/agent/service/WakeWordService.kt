@@ -101,7 +101,8 @@ class WakeWordService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForegroundCompat(buildNotification("Слушаю «Вениамин Евгеньевич»…"))
+        val text = if (WakeWordPrefs.notifications(this)) "Слушаю «Вениамин Евгеньевич»…" else "Помощник работает"
+        startForegroundCompat(buildNotification(text))
         if (thread == null) startListening()
         return START_STICKY
     }
@@ -737,6 +738,7 @@ class WakeWordService : Service() {
     }
 
     private fun updateNotification(text: String) {
+        if (!WakeWordPrefs.notifications(this)) return
         try {
             val nm = getSystemService(NotificationManager::class.java)
             nm.notify(NOTIF_ID, buildNotification(text))
